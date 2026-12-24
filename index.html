@@ -1,13 +1,72 @@
+<!DOCTYPE html>
 <html>
-    <head>
-        <title>Dayimani - Home</title>
-    </head>
-    <body>
-        <header style="margin:o; text-align: center;">
-            <img src="Dayimani.png" alt="Dayimani High School"
-        </header>
-        <footer>
+	<head>
+		<title>Learner Management System</title>
+	</head>
+	<body>
 
-        </footer>
-    </body>
+<div id="dashboard" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:16px; padding:16px;">
+
+
+  <div onclick="showSection('profiles')" style="background:white; border-radius:16px; padding:20px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); cursor:pointer;">
+    <div style="font-size:45px;">👤</div>
+    <h3 style="margin:10px 0 5px;">Learner Profiles</h3>
+    <p style="color:#666; font-size:13px;">Photo, Details<br>Parent Contact</p>
+    <button style="background:#1976D2; color:white; border:none; padding:8px 16px; border-radius:20px;">Open</button>
+ 
+</div>
+  <div onclick="showSection('attendance')" style="background:white; border-radius:16px; padding:20px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); cursor:pointer;">
+    <div style="font-size:45px;">✅</div>
+    <h3 style="margin:10px 0 5px;"> Learner's Attendance</h3>
+    <p style="color:#666; font-size:13px;">Daily Present<br>Absent / Late</p>
+    <button style="background:#388E3C; color:white; border:none; padding:8px 16px; border-radius:20px;">Open</button>
+  </div>
+
+   <div onclick="showSection('tprofiles')" style="background:white; border-radius:16px; padding:20px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); cursor:pointer;">
+    <div style="font-size:45px;">👤</div>
+    <h3 style="margin:10px 0 5px;">Teachers Profiles</h3>
+    <p style="color:#666; font-size:13px;">Photo, Details<br>Teacher Contact</p>
+    <button style="background:#1976D2; color:white; border:none; padding:8px 16px; border-radius:20px;">Open</button>
+  </div>
+
+
+  <div onclick="showSection('tattendance')" style="background:white; border-radius:16px; padding:20px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); cursor:pointer;">
+    <div style="font-size:45px;">✅</div>
+    <h3 style="margin:10px 0 5px;"> Teacher's Attendance</h3>
+    <p style="color:#666; font-size:13px;">Daily Present<br>Absent / Late</p>
+    <button style="background:#388E3C; color:white; border:none; padding:8px 16px; border-radius:20px;">Open</button>
+  </div>
+
+  <div onclick="showSection('timetable')" style="background:white; border-radius:16px; padding:20px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); cursor:pointer;">
+    <div style="font-size:45px;">📅</div>
+    <h3 style="margin:10px 0 5px;">Weekly Timetable</h3>
+    <p style="color:#666; font-size:13px;">Mon - Fri<br>Period 1 - 8</p>
+    <button style="background:#F57C00; color:white; border:none; padding:8px 16px; border-radius:20px;">Open</button>
+  </div>
+
+  <div onclick="showSection('assessment')" style="background:white; border-radius:16px; padding:20px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); cursor:pointer;">
+    <div style="font-size:45px;">📝</div>
+    <h3 style="margin:10px 0 5px;">Assessment Timetable</h3>
+    <p style="color:#666; font-size:13px;">Tests & Exams<br>Dates & Venues</p>
+    <button style="background:#D32F2F; color:white; border:none; padding:8px 16px; border-radius:20px;">Open</button>
+  </div>
+
+  <div onclick="showSection('notices')" style="background:white; border-radius:16px; padding:20px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); cursor:pointer;">
+    <div style="font-size:45px;">📢</div>
+    <h3 style="margin:10px 0 5px;">Notice board</h3>
+    <p style="color:#666; font-size:13px;">Announcements<br>For All Learners</p>
+    <button style="background:#512DA8; color:white; border:none; padding:8px 16px; border-radius:20px;">Open</button>
+  </div>
+
+  <div onclick="showSection('resources')" style="background:white; border-radius:16px; padding:20px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); cursor:pointer;">
+    <div style="font-size:45px;">📚</div>
+    <h3 style="margin:10px 0 5px;">Resources</h3>
+    <p style="color:#666; font-size:13px;">Learning Materials<br>For All Learners</p>
+    <button style="background:#512DA8; color:white; border:none; padding:8px 16px; border-radius:20px;">Open</button>
+  </div>
+
+</div>
+<div id="page" style="padding:16px; display:none;"></div>
+<script src="script.js"></script>
+	</body>
 </html>
