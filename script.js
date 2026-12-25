@@ -1,4 +1,4 @@
-// DAYIMANI LMS - FULL SCRIPT FIXED - Image Upload in Noticeboard + Share to FB & WhatsApp + Login + Admin Top Right + All Borders + Grade 8-9 ALL 9 HSS=1 + Phone 10 ID 13 + Edit Promote Archive
+// DAYIMANI LMS - FULL SCRIPT FIXED v2 - Editable Period/Break Times + Friday Standalone + Login Bounce Fixed + No Header on Login - Image Upload in Noticeboard + Share to FB & WhatsApp + Login + Admin Top Right + All Borders + Grade 8-9 ALL 9 HSS=1 + Phone 10 ID 13 + Edit Promote Archive
 let currentTimetableGrade = 'All Grades';
 let currentTimetableClass = 'All Classes';
 let CLASSES = ["8A","8B","9A","9B","10A","10B","11A","11B","12A","12B","12C"];
@@ -17,12 +17,17 @@ let resources = JSON.parse(localStorage.getItem('dayimani_resources') || '[]');
 let attendanceRecords = JSON.parse(localStorage.getItem('dayimani_attendance') || '{}');
 let teacherAttendanceRecords = JSON.parse(localStorage.getItem('dayimani_t_attendance') || '{}');
 let adminSettings = JSON.parse(localStorage.getItem('dayimani_admin') || '{"user":"admin","pass":"admin123","school":"Dayimani Secondary School","facebook":"https://www.facebook.com/profile.php?id=61597942442070","whatsapp":""}');
-let loggedInUser = sessionStorage.getItem('dayimani_loggedin') || '';
+let loggedInUser = localStorage.getItem('dayimani_loggedin') || sessionStorage.getItem('dayimani_loggedin') || '';
+let periodTimes = JSON.parse(localStorage.getItem('dayimani_period_times') || '{"main":{"Period 1":["07:30","08:30"],"Period 2":["08:30","09:30"],"BREAK 1":["09:30","10:00"],"Period 3":["10:00","11:00"],"Period 4":["11:00","12:00"],"BREAK 2":["12:00","12:30"],"Period 5":["12:30","13:30"],"Period 6":["13:30","14:30"]},"friday":{"Period 1":["07:30","08:15"],"Period 2":["08:15","09:00"],"BREAK 1":["09:00","09:30"],"Period 3":["09:30","10:15"],"Period 4":["10:15","11:00"],"BREAK 2":["11:00","11:30"],"Period 5":["11:30","12:15"],"Period 6":["12:15","13:00"]}}');
+function ttTime(group,row){let t=(periodTimes[group]||{})[row];return t?t[0]+' - '+t[1]:'';}
+function savePeriodTimes(){let rows=["Period 1","Period 2","BREAK 1","Period 3","Period 4","BREAK 2","Period 5","Period 6"];for(let g of ['main','friday']){for(let r of rows){let a=document.getElementById('time_'+g+'_'+r.replace(/ /g,'_')+'_start');let b=document.getElementById('time_'+g+'_'+r.replace(/ /g,'_')+'_end');if(a&&b){periodTimes[g][r]=[a.value,b.value];}}}localStorage.setItem('dayimani_period_times',JSON.stringify(periodTimes));alert('Period & Break Times Saved!');showSection('timetable');}
+function periodTimeInputs(group,title){let rows=["Period 1","Period 2","BREAK 1","Period 3","Period 4","BREAK 2","Period 5","Period 6"];let h='<div style="background:white;padding:12px;border-radius:12px;margin:10px 0;"><h3>'+title+'</h3>';for(let r of rows){let id=r.replace(/ /g,'_');let t=periodTimes[group][r]||['',''];h+='<p><b>'+r+':</b> <input type="time" id="time_'+group+'_'+id+'_start" value="'+t[0]+'"> to <input type="time" id="time_'+group+'_'+id+'_end" value="'+t[1]+'"></p>';}return h+'</div>';}
+function timetableTable(days,group,title,color){let rows=["Period 1","Period 2","BREAK 1","Period 3","Period 4","BREAK 2","Period 5","Period 6"];let h='<h3 style="background:'+color+';color:white;padding:10px;border-radius:8px;">'+title+'</h3><div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;border:2px solid #000;background:white;text-align:center;font-size:13px;"><tr style="background:'+color+';color:white;"><th style="padding:8px;border:1px solid #000;">Period / Time</th>';for(let d of days){h+='<th style="padding:8px;border:1px solid #000;">'+d+'</th>';}h+='</tr>';for(let r of rows){if(r.indexOf('BREAK')===0){h+='<tr style="background:#FFECB3;"><td style="padding:12px;font-weight:bold;border:1px solid #000;">'+r+'<br><small>'+ttTime(group,r)+'</small></td><td colspan="'+days.length+'" style="padding:12px;font-weight:bold;border:1px solid #000;">BREAK TIME<br><small>'+ttTime(group,r)+'</small></td></tr>';}else{h+='<tr><td style="padding:8px;font-weight:bold;background:#FFF3E0;border:1px solid #000;">'+r+'<br><small>'+ttTime(group,r)+'</small></td>';for(let d of days){let found=null;for(let t of timetables){let gm=(currentTimetableGrade==="All Grades"||t.grade===currentTimetableGrade);let cm=(currentTimetableClass==="All Classes"||(t.className||t.class||'')===currentTimetableClass);if(t.day===d&&t.period===r&&gm&&cm){found=t;break;}}h+=found?'<td style="padding:8px;border:1px solid #000;"><b>'+found.subject+'</b><br><small>'+found.grade+' '+(found.className||'')+'</small><br><small>'+found.teacher+'</small></td>':'<td style="padding:8px;color:#ccc;border:1px solid #000;">-</td>';}h+='</tr>';}}return h+'</table></div><br>';}
 function ensureHeader(){
   if(document.getElementById('topHeader')){ return; }
   let header=document.createElement('div');
   header.id='topHeader';
-  header.style.cssText='display:flex;justify-content:space-between;align-items:center;background:#333;color:white;padding:12px 15px;border-radius:12px;';
+  header.style.cssText='display:none;justify-content:space-between;align-items:center;background:#333;color:white;padding:12px 15px;border-radius:12px;';
   header.innerHTML='<div><b style="font-size:18px;">🏫 <span id="schoolNameTitle">'+adminSettings.school+'</span></b><br><small>Learning Management System</small></div><div id="headerButtons" style="display:none;"><span id="loggedUserLabel" style="margin-right:8px;font-size:13px;">👤 admin</span><button onclick="showSection(\'admin\')" style="background:#FF9800;color:white;border:none;padding:8px 12px;border-radius:20px;">⚙️ Admin Settings</button><button onclick="doLogout()" style="background:#D32F2F;color:white;border:none;padding:8px 12px;border-radius:20px;margin-left:5px;">🚪 Logout</button></div><div id="headerLoginLabel"><span style="font-size:13px;">🔐 Please Login</span></div>';
   document.body.insertBefore(header, document.body.firstChild);
   let loginBox=document.createElement('div');
@@ -35,6 +40,8 @@ function ensureHeader(){
 }
 function checkLogin(){
   ensureHeader();
+  loggedInUser = localStorage.getItem('dayimani_loggedin') || loggedInUser || '';
+  let hdr=document.getElementById('topHeader'); if(hdr){ hdr.style.display=loggedInUser?'flex':'none'; }
   let dash=document.getElementById('dashboard');
   let loginBox=document.getElementById('loginBox');
   let hb=document.getElementById('headerButtons');
@@ -59,7 +66,7 @@ function doLogin(){
   let u=document.getElementById('loginUser').value.trim();
   let p=document.getElementById('loginPass').value.trim();
   if(u===adminSettings.user && p===adminSettings.pass){
-    loggedInUser=u; sessionStorage.setItem('dayimani_loggedin', u);
+    loggedInUser=u; localStorage.setItem('dayimani_loggedin', u); sessionStorage.setItem('dayimani_loggedin', u);
     document.getElementById('loginError').style.display='none';
     document.getElementById('loginPass').value='';
     checkLogin();
@@ -69,11 +76,12 @@ function doLogin(){
 }
 function doLogout(){
   if(!confirm('Logout?')){ return; }
-  loggedInUser=''; sessionStorage.removeItem('dayimani_loggedin');
+  loggedInUser=''; localStorage.removeItem('dayimani_loggedin'); sessionStorage.removeItem('dayimani_loggedin');
   document.getElementById('page').style.display='none';
   checkLogin();
   window.scrollTo(0,0);
 }
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',checkLogin);}else{checkLogin();}
 window.addEventListener('load', function(){ checkLogin(); });
 function saveAll(){
   localStorage.setItem('dayimani_learners', JSON.stringify(learners));
@@ -352,7 +360,7 @@ function showSection(name){
     page.innerHTML=html;
     filterAttendance();
   }
-  else if(name==='tprofiles'){
+    else if(name==='tprofiles'){
     let html=backBtn()+'<h2>Teachers Profiles</h2>';
     html+='<div style="background:#E3F2FD;padding:15px;border-radius:12px;"><h3>Add Teacher</h3>';
     html+='<input id="tName" placeholder="Teacher Name" style="width:100%;padding:10px;margin:5px 0;"><br>';
@@ -422,11 +430,15 @@ function showSection(name){
       }
     }
   }
-  else if(name==='timetable'){
+    else if(name==='timetable'){
     let html=backBtn()+'<h2>Weekly Timetable</h2>';
     html+='<p><b>Filter by Grade:</b> <select onchange="setTimetableGrade(this.value)" style="padding:10px;">';
     for(let g of ["All Grades","Grade 8","Grade 9","Grade 10","Grade 11","Grade 12"]){ html+='<option '+(g===currentTimetableGrade?'selected':'')+'>'+g+'</option>'; }
-    html+='</select> <b>Class:</b> <select onchange="setTimetableClass(this.value)" style="padding:10px;"><option>All Classes</option>'+classOptions(currentTimetableClass)+'</select></p>';
+    html+='</select> <b>Class:</b> <select onchange="setTimetableClass(this.value)" style="padding:10px;"><option '+(currentTimetableClass==='All Classes'?'selected':'')+'>All Classes</option>'+classOptions(currentTimetableClass)+'</select></p>';
+    html+='<div style="background:#E8F5E9;padding:15px;border-radius:12px;"><h3>⏰ Set Period & Break Times</h3><p>Enter start and end time for each period and break. Friday has its OWN separate times.</p>';
+    html+=periodTimeInputs('main','📅 Monday - Thursday Times');
+    html+=periodTimeInputs('friday','📅 Friday Times - Standalone');
+    html+='<button onclick="savePeriodTimes()" style="background:#388E3C;color:white;border:none;padding:12px 25px;border-radius:20px;">Save All Times</button></div><br>';
     html+='<div style="background:#FFF3E0;padding:15px;border-radius:12px;"><h3>Add Timetable Entry</h3>';
     html+='<select id="ttDay" style="width:100%;padding:10px;"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select><br><br>';
     html+='<select id="ttGrade" onchange="onTimetableGradeChange()" style="width:100%;padding:10px;"><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option></select><br><br>';
@@ -435,40 +447,14 @@ function showSection(name){
     html+='<label><b>Subject Dropdown - ONLY for that Grade Phase:</b></label><br>'+subjectDropdownForGrade('ttSubject','Grade 8','');
     html+='<input id="ttTeacher" placeholder="Teacher" style="width:100%;padding:10px;margin:5px 0;"><br>';
     html+='<button onclick="addTimetable()" style="background:#F57C00;color:white;border:none;padding:12px 25px;border-radius:20px;">Save To Table</button></div><hr>';
-    let days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
-    let rows=["Period 1","Period 2","BREAK 1","Period 3","Period 4","BREAK 2","Period 5","Period 6"];
-    html+='<button onclick="printTimetable()" style="background:#000;color:white;border:none;padding:10px 20px;border-radius:20px;">Print Weekly Timetable - '+currentTimetableGrade+' - '+currentTimetableClass+'</button><br><br>';
+    html+='<button onclick="printTimetable()" style="background:#000;color:white;border:none;padding:10px 20px;border-radius:20px;">Print Weekly Timetable + Friday - '+currentTimetableGrade+' - '+currentTimetableClass+'</button><br><br>';
     html+='<h3>Showing: '+currentTimetableGrade+' - '+currentTimetableClass+'</h3>';
-    html+='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;border:2px solid #000;background:white;text-align:center;font-size:13px;">';
-    html+='<tr style="background:#F57C00;color:white;"><th style="padding:8px;border:1px solid #000;">Period</th>';
-    for(let d of days){ html+='<th style="padding:8px;border:1px solid #000;">'+d+'</th>'; }
-    html+='</tr>';
-    for(let r of rows){
-      if(r==="BREAK 1" || r==="BREAK 2"){
-        html+='<tr style="background:#FFECB3;"><td style="padding:12px;font-weight:bold;border:1px solid #000;">'+r+'<br><small>30 Min</small></td><td colspan="5" style="padding:12px;font-weight:bold;border:1px solid #000;">BREAK TIME</td></tr>';
-      } else {
-        html+='<tr><td style="padding:8px;font-weight:bold;background:#FFF3E0;border:1px solid #000;">'+r+'</td>';
-        for(let d of days){
-          let found=null;
-          for(let t of timetables){
-            let gm = (currentTimetableGrade==="All Grades" || t.grade===currentTimetableGrade);
-            let cm = (currentTimetableClass==="All Classes" || (t.className||t.class||'')===currentTimetableClass);
-            if(t.day===d && t.period===r && gm && cm){ found=t; break; }
-          }
-          if(found){ html+='<td style="padding:8px;border:1px solid #000;"><b>'+found.subject+'</b><br><small>'+found.grade+' '+ (found.className||'') +'</small><br><small>'+found.teacher+'</small></td>'; }
-          else { html+='<td style="padding:8px;color:#ccc;border:1px solid #000;">-</td>'; }
-        }
-        html+='</tr>';
-      }
-    }
-    html+='</table></div><br>';
-    if(timetables.length>0){
-      html+='<h3>All Entries (to delete)</h3>';
-      for(let i=0;i<timetables.length;i++){ html+='<div style="background:white;padding:8px;margin:5px 0;border-radius:8px;">'+timetables[i].day+' - '+timetables[i].period+' - '+timetables[i].subject+' ('+timetables[i].grade+' '+(timetables[i].className||'')+') <button onclick="deleteTimetable('+i+')">Delete</button></div>'; }
-    }
+    html+=timetableTable(["Monday","Tuesday","Wednesday","Thursday"],'main','📅 MAIN TIMETABLE - Monday to Thursday','#F57C00');
+    html+=timetableTable(["Friday"],'friday','📅 FRIDAY TIMETABLE - Standalone','#6A1B9A');
+    if(timetables.length>0){ html+='<h3>All Entries (to delete)</h3>'; for(let i=0;i<timetables.length;i++){ html+='<div style="background:white;padding:8px;margin:5px 0;border-radius:8px;">'+timetables[i].day+' - '+timetables[i].period+' - '+timetables[i].subject+' ('+timetables[i].grade+' '+(timetables[i].className||'')+') <button onclick="deleteTimetable('+i+')">Delete</button></div>'; } }
     page.innerHTML=html;
   }
-  else if(name==='assessment'){
+    else if(name==='assessment'){
     let html=backBtn()+'<h2>Assessment & Invigilation</h2>';
     html+='<div style="background:#FFEBEE;padding:15px;border-radius:12px;"><h3>Add Assessment</h3>';
     html+='<label><b>Date:</b></label><br><input type="date" id="aDate" style="width:100%;padding:10px;margin:5px 0;"><br>';
@@ -517,7 +503,7 @@ function showSection(name){
     html+='<button onclick="clearAllData()" style="background:#D32F2F;color:white;border:none;padding:10px 20px;border-radius:20px;">🗑️ Clear ALL Data</button></div>';
     page.innerHTML=html;
   }
-  else if(name==='notices'){
+    else if(name==='notices'){
     let fbLink=adminSettings.facebook||'';
     let waLink=adminSettings.whatsapp||'';
     let html=backBtn()+'<h2>📢 Noticeboard</h2><p style="color:#666;">Announcements For All Learners</p>';
@@ -890,6 +876,26 @@ function addResource(){
   saveAll();alert('Resource Saved!');showSection('resources');
 }
 function deleteResource(i){if(confirm('Delete?')){resources.splice(i,1);saveAll();showSection('resources');}}
+function togglePasswordEye(input, eye){
+  if(input.type==='password'){ input.type='text'; eye.innerText='🙈 Hide'; }
+  else { input.type='password'; eye.innerText='👁️ Show'; }
+}
+function addPasswordEyes(){
+  let boxes=document.querySelectorAll('input[type="password"]');
+  for(let i=0;i<boxes.length;i++){
+    let input=boxes[i];
+    if(input.getAttribute('data-eye-added')){ continue; }
+    input.setAttribute('data-eye-added','1');
+    let eye=document.createElement('button');
+    eye.type='button';
+    eye.innerText='👁️ Show';
+    eye.style.cssText='background:#eee;border:1px solid #ccc;border-radius:20px;padding:6px 14px;margin:4px 0;cursor:pointer;font-size:14px;';
+    eye.onclick=(function(inp,ey){ return function(){ togglePasswordEye(inp,ey); }; })(input,eye);
+    if(input.nextSibling){ input.parentNode.insertBefore(eye, input.nextSibling); }
+    else { input.parentNode.appendChild(eye); }
+  }
+}
+setInterval(addPasswordEyes, 500);
 function saveAdminSettings(){
   let school=document.getElementById('setSchool').value.trim();
   let user=document.getElementById('setUser').value.trim();
@@ -995,24 +1001,9 @@ function printTeacherAttendance(){
 }
 function printTimetable(){
   let grade=currentTimetableGrade; let cls=currentTimetableClass;
-  let days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
-  let rows=["Period 1","Period 2","BREAK 1","Period 3","Period 4","BREAK 2","Period 5","Period 6"];
-  let h='<h2>Weekly Timetable - '+grade+' - Class: '+cls+'</h2><table><tr><th>Period</th>';
-  for(let d of days){ h+='<th>'+d+'</th>'; }
-  h+='</tr>';
-  for(let r of rows){
-    if(r==="BREAK 1"||r==="BREAK 2"){ h+='<tr><td><b>'+r+'</b></td><td colspan="5" style="text-align:center;"><b>BREAK TIME</b></td></tr>'; }
-    else {
-      h+='<tr><td><b>'+r+'</b></td>';
-      for(let d of days){
-        let found=null;
-        for(let t of timetables){ if(t.day===d && t.period===r && (grade==="All Grades"||t.grade===grade) && (cls==="All Classes"||(t.className||'')===cls)){ found=t; break; } }
-        h+='<td>'+(found ? '<b>'+found.subject+'</b><br>'+found.teacher+'<br>'+found.grade+' '+(found.className||'') : '-')+'</td>';
-      }
-      h+='</tr>';
-    }
-  }
-  h+='</table>'; openPrint('Timetable - '+grade+' - '+cls, h);
+  function tbl(days,group,title){let rows=["Period 1","Period 2","BREAK 1","Period 3","Period 4","BREAK 2","Period 5","Period 6"];let h='<h2>'+title+' - '+grade+' - Class: '+cls+'</h2><table><tr><th>Period / Time</th>';for(let d of days){h+='<th>'+d+'</th>';}h+='</tr>';for(let r of rows){if(r.indexOf('BREAK')===0){h+='<tr><td><b>'+r+'<br>'+ttTime(group,r)+'</b></td><td colspan="'+days.length+'" style="text-align:center;"><b>BREAK TIME '+ttTime(group,r)+'</b></td></tr>';}else{h+='<tr><td><b>'+r+'<br>'+ttTime(group,r)+'</b></td>';for(let d of days){let found=null;for(let t of timetables){if(t.day===d&&t.period===r&&(grade==="All Grades"||t.grade===grade)&&(cls==="All Classes"||(t.className||'')===cls)){found=t;break;}}h+='<td>'+(found?'<b>'+found.subject+'</b><br>'+found.teacher+'<br>'+found.grade+' '+(found.className||''):'-')+'</td>';}h+='</tr>';}}return h+'</table>';}
+  let h=tbl(["Monday","Tuesday","Wednesday","Thursday"],'main','Weekly Timetable Monday-Thursday')+'<br><br>'+tbl(["Friday"],'friday','Friday Timetable - Standalone');
+  openPrint('Timetable - '+grade+' - '+cls, h);
 }
 function printAssessmentsByGrade(grade, cls){
   let list=assessments.filter(function(a){
@@ -1034,3 +1025,368 @@ function printInvigilationByGrade(grade, cls){
   for(let a of list){ h+='<tr><td>'+a.date+'</td><td><b>'+(a.time||'-')+'</b></td><td>'+(a.session||'Session 1')+'</td><td>'+a.subject+'</td><td>'+(a.className||'All')+'</td><td>'+(a.venue||'-')+'</td><td>'+(a.invigilator||'-')+'</td></tr>'; }
   h+='</table>'; openPrint('Invigilation Timetable - '+grade+' - '+cls, h);
 }
+// TEACHER USERNAME + PASSWORD LOGIN
+function saveTeacherLogin(i){
+  let u=document.getElementById('allocUser_'+i).value.trim();
+  let p=document.getElementById('allocPass_'+i).value.trim();
+  if(!u||!p){alert('Type Username and Password for '+teachers[i].name);return;}
+  if(u===adminSettings.user){alert('That username is for Admin. Choose another.');return;}
+  for(let j=0;j<teachers.length;j++){ if(j!==i && teachers[j].username===u){alert('Username already used by '+teachers[j].name+'. Choose another.');return;} }
+  teachers[i].username=u; teachers[i].password=p;
+  saveAll(); alert('Login saved for '+teachers[i].name+'\nUsername: '+u+'\nPassword: '+p);
+  showSection('tprofiles');
+}
+function addTeacherLoginFields(){
+  let phone=document.getElementById('tPhone');
+  if(phone && !document.getElementById('tUser')){
+    let div=document.createElement('div');
+    div.innerHTML='<h3>🔐 Teacher Login</h3><input id="tUser" placeholder="Teacher Username e.g. j.maseko" style="width:100%;padding:10px;margin:5px 0;"><br><input id="tPass" type="password" placeholder="Teacher Password" style="width:100%;padding:10px;margin:5px 0;"><br>';
+    phone.parentNode.insertBefore(div, phone.nextSibling);
+  }
+  let btns=document.querySelectorAll('button');
+  for(let b of btns){
+    let oc=b.getAttribute('onclick')||'';
+    if(oc.indexOf('deleteTeacher(')===0 && !b.getAttribute('data-login-added')){
+      let i=parseInt(oc.replace('deleteTeacher(','').replace(')',''));
+      if(isNaN(i)||!teachers[i]){ continue; }
+      b.setAttribute('data-login-added','1');
+      let div=document.createElement('div');
+      div.style.cssText='background:#FFF3E0;padding:10px;border-radius:10px;margin-top:10px;';
+      div.innerHTML='<b>🔐 Allocate Username & Password</b><br><input id="allocUser_'+i+'" value="'+(teachers[i].username||'')+'" placeholder="Username e.g. j.maseko" style="width:100%;padding:10px;margin:5px 0;"><br><input id="allocPass_'+i+'" type="password" value="'+(teachers[i].password||'')+'" placeholder="Password" style="width:100%;padding:10px;margin:5px 0;"><br><button onclick="saveTeacherLogin('+i+')" style="background:#F57C00;color:white;border:none;padding:10px 20px;border-radius:20px;">Save Teacher Login</button>'+(teachers[i].username?'<br><small style="color:green;">✅ Login active: '+teachers[i].username+'</small>':'<br><small style="color:red;">❌ No login allocated yet</small>');
+      b.parentNode.appendChild(div);
+    }
+    if(b.innerText.indexOf('Admin Settings')!==-1){
+      b.style.display=(loggedInUser && loggedInUser!==adminSettings.user)?'none':'';
+    }
+  }
+}
+setInterval(addTeacherLoginFields, 500);
+function addTeacher(){
+  let n=document.getElementById('tName').value.trim();
+  if(!n){alert('Type Teacher Name');return;}
+  let ph=document.getElementById('tPhone').value.trim();
+  if(ph!=="" && !/^[0-9]{10}$/.test(ph)){alert('Teacher Phone must be EXACTLY 10 digits! You typed '+ph.length+' digits. Example: 0821234567');return;}
+  let u=document.getElementById('tUser')?document.getElementById('tUser').value.trim():'';
+  let p=document.getElementById('tPass')?document.getElementById('tPass').value.trim():'';
+  if(!u||!p){alert('Allocate a Username and Password for this teacher!');return;}
+  if(u===adminSettings.user){alert('That username is for Admin. Choose another.');return;}
+  for(let t of teachers){ if(t.username===u){alert('Username already used by '+t.name+'. Choose another.');return;} }
+  let subs=getTeacherSubjects();
+  if(subs.length < 1){alert('Teacher must select at least 1 subject!');return;}
+  if(subs.length > 5){alert('Max 5 subjects only!');return;}
+  for(let i=0;i<subs.length;i++){
+    for(let j=i+1;j<subs.length;j++){
+      if(subs[i].subject===subs[j].subject && subs[i].grade===subs[j].grade){
+        let overlap=false; let overlapName='';
+        for(let a of subs[i].classes){ for(let b of subs[j].classes){ if(a===b){ overlap=true; overlapName=a; } } }
+        if(overlap){ alert('Duplicate! '+subs[i].subject+' - '+subs[i].grade+' - '+overlapName+' is selected twice. Remove one or change Class.'); return; }
+      }
+    }
+  }
+  teachers.push({name:n,phone:ph,username:u,password:p,subjects:subs,subject:subs.map(function(x){return x.subject;}).join(', ')});
+  saveAll();alert('Teacher Saved!\nLogin Username: '+u);showSection('tprofiles');
+}
+function doLogin(){
+  let u=document.getElementById('loginUser').value.trim();
+  let p=document.getElementById('loginPass').value.trim();
+  let teacher=null;
+  for(let t of teachers){ if(t.username===u && t.password===p){ teacher=t; break; } }
+  if((u===adminSettings.user && p===adminSettings.pass) || teacher){
+    loggedInUser=teacher?teacher.name+' ('+u+')':u;
+    localStorage.setItem('dayimani_loggedin', loggedInUser); sessionStorage.setItem('dayimani_loggedin', loggedInUser);
+    document.getElementById('loginError').style.display='none';
+    document.getElementById('loginPass').value='';
+    checkLogin();
+  } else {
+    document.getElementById('loginError').style.display='block';
+  }
+}
+// TEACHER ONLY SEES OWN LEARNERS + OWN TIMETABLE GRADES
+function currentTeacher(){
+  let tu=localStorage.getItem('dayimani_teacher_user')||'';
+  for(let t of teachers){ if(tu && t.username===tu){ return t; } }
+  for(let t of teachers){ if(t.username && loggedInUser.indexOf('('+t.username+')')!==-1){ return t; } }
+  return null;
+}
+function teacherSubjectEntries(t){ return (t && t.subjects) ? t.subjects : []; }
+function learnerMatchesTeacher(l,t){
+  let subs=getLearnerSubjects(l);
+  for(let e of teacherSubjectEntries(t)){
+    let classOk=(!e.classes||e.classes.length===0||e.classes.indexOf('All Classes')!==-1||e.classes.indexOf(getLearnerClass(l))!==-1);
+    if(l.grade===e.grade && subs.indexOf(e.subject)!==-1 && classOk){ return true; }
+  }
+  return false;
+}
+function showTeacherLearners(){
+  let t=currentTeacher();
+  document.getElementById('dashboard').style.display='none';
+  let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+  let mySubjects=teacherSubjectEntries(t).map(function(e){return e.subject+' - '+e.grade+' - '+getTeacherClasses(e);}).join('<br>');
+  let html=backBtn()+'<h2>My Learners - '+t.name+'</h2><div style="background:#E3F2FD;padding:12px;border-radius:12px;"><b>My Subjects:</b><br>'+mySubjects+'</div><br>';
+  let mine=learners.filter(function(l){ return (l.status||'Active')==='Active' && learnerMatchesTeacher(l,t); });
+  html+='<h3>Learners registered for my subjects ('+mine.length+')</h3>';
+  if(mine.length===0){ html+='<p>No learners registered for your subjects yet.</p>'; }
+  for(let e of teacherSubjectEntries(t)){
+    let classes=(!e.classes||e.classes.indexOf('All Classes')!==-1)?getClassesForGrade(e.grade):e.classes;
+    for(let c of classes){
+      let list=mine.filter(function(l){ return l.grade===e.grade && getLearnerClass(l)===c && getLearnerSubjects(l).indexOf(e.subject)!==-1; });
+      html+='<h3 style="background:#1976D2;color:white;padding:8px;border-radius:8px;">'+e.subject+' - '+e.grade+' - Class '+c+' ('+list.length+')</h3>';
+      if(list.length===0){ html+='<p>No learners yet.</p>'; }
+      for(let l of list){
+        html+='<div style="background:white;padding:12px;margin:8px 0;border-radius:12px;"><b>'+l.surname+' '+l.name+'</b> - '+l.grade+' - Class '+getLearnerClass(l)+'<br><small>Subject: '+e.subject+' | Parent: '+(l.parent||'-')+' | ID: '+(l.id||'-')+'</small></div>';
+      }
+    }
+  }
+  page.innerHTML=html;
+}
+function printTeacherTimetable(grade,cls){
+  currentTimetableGrade=grade; currentTimetableClass=cls; printTimetable();
+}
+function showTeacherTimetable(){
+  let t=currentTeacher();
+  document.getElementById('dashboard').style.display='none';
+  let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+  let html=backBtn()+'<h2>My Timetable - '+t.name+'</h2>';
+  let combos=[]; let seen={};
+  for(let e of teacherSubjectEntries(t)){
+    let classes=(!e.classes||e.classes.indexOf('All Classes')!==-1)?getClassesForGrade(e.grade):e.classes;
+    for(let c of classes){
+      let key=e.grade+'|'+c;
+      if(!seen[key]){ seen[key]=true; combos.push({grade:e.grade,cls:c}); }
+    }
+  }
+  if(combos.length===0){ html+='<p>No grades allocated to your subjects yet. Ask Admin to check your Teacher Profile.</p>'; }
+  let oldGrade=currentTimetableGrade; let oldClass=currentTimetableClass;
+  for(let combo of combos){
+    currentTimetableGrade=combo.grade; currentTimetableClass=combo.cls;
+    html+='<h2 style="background:#333;color:white;padding:10px;border-radius:8px;">'+combo.grade+' - Class '+combo.cls+'</h2>';
+    html+='<button onclick="printTeacherTimetable(\''+combo.grade+'\',\''+combo.cls+'\')" style="background:#000;color:white;border:none;padding:10px 20px;border-radius:20px;">Print '+combo.grade+' '+combo.cls+' Timetable + Friday</button><br><br>';
+    html+=timetableTable(["Monday","Tuesday","Wednesday","Thursday"],'main','📅 MAIN TIMETABLE - Monday to Thursday - '+combo.grade+' '+combo.cls,'#F57C00');
+    html+=timetableTable(["Friday"],'friday','📅 FRIDAY TIMETABLE - Standalone - '+combo.grade+' '+combo.cls,'#6A1B9A');
+  }
+  currentTimetableGrade=oldGrade; currentTimetableClass=oldClass;
+  page.innerHTML=html;
+}
+let originalShowSection = showSection;
+showSection = function(name){
+  let t=currentTeacher();
+  if(t && loggedInUser!==adminSettings.user){
+    if(name==='learners'||name==='profiles'){ showTeacherLearners(); return; }
+    if(name==='timetable'){ showTeacherTimetable(); return; }
+  }
+  originalShowSection(name);
+};
+function doLogin(){
+  let u=document.getElementById('loginUser').value.trim();
+  let p=document.getElementById('loginPass').value.trim();
+  let teacher=null;
+  for(let t of teachers){ if(t.username===u && t.password===p){ teacher=t; break; } }
+  if((u===adminSettings.user && p===adminSettings.pass) || teacher){
+    loggedInUser=teacher?teacher.name+' ('+u+')':u;
+    if(teacher){ localStorage.setItem('dayimani_teacher_user', u); } else { localStorage.removeItem('dayimani_teacher_user'); }
+    localStorage.setItem('dayimani_loggedin', loggedInUser); sessionStorage.setItem('dayimani_loggedin', loggedInUser);
+    document.getElementById('loginError').style.display='none';
+    document.getElementById('loginPass').value='';
+    checkLogin();
+  } else {
+    document.getElementById('loginError').style.display='block';
+  }
+}
+// TEACHER RESTRICTIONS - OWN ATTENDANCE + OWN PROFILE ONLY
+let myAttDate = new Date().toISOString().split('T')[0];
+function showMyAttendance(){
+  let t=currentTeacher();
+  document.getElementById('dashboard').style.display='none';
+  let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+  let html=backBtn()+'<h2>My Learners Attendance - '+t.name+'</h2>';
+  html+='<p>Date: <input type="date" id="myAttDate" value="'+myAttDate+'" onchange="myAttDate=this.value;showSection(\'attendance\')"></p>';
+  for(let e of teacherSubjectEntries(t)){
+    let classes=(!e.classes||e.classes.indexOf('All Classes')!==-1)?getClassesForGrade(e.grade):e.classes;
+    for(let c of classes){
+      let list=learners.filter(function(l){ return (l.status||'Active')==='Active' && l.grade===e.grade && getLearnerClass(l)===c && getLearnerSubjects(l).indexOf(e.subject)!==-1; });
+      html+='<h3 style="background:#2E7D32;color:white;padding:8px;border-radius:8px;">'+e.subject+' - '+e.grade+' - Class '+c+' ('+list.length+')</h3>';
+      if(list.length===0){ html+='<p>No learners registered for this subject/class yet.</p>'; }
+      for(let l of list){
+        let idx=learners.indexOf(l);
+        let key=myAttDate+'|'+e.subject+'|'+idx;
+        let saved=attendanceRecords[key]||'Present';
+        html+='<div style="background:white;padding:10px;margin:5px 0;border-radius:10px;"><b>'+l.surname+' '+l.name+'</b> - '+l.grade+' '+getLearnerClass(l)+' - '+e.subject+'<br>';
+        html+='<select class="myAtt" data-subject="'+e.subject+'" data-idx="'+idx+'" style="padding:8px;margin-top:5px;">';
+        html+='<option '+(saved==='Present'?'selected':'')+'>Present</option><option '+(saved==='Absent'?'selected':'')+'>Absent</option><option '+(saved==='Late'?'selected':'')+'>Late</option>';
+        html+='</select> <b style="color:'+(saved==='Present'?'green':saved==='Absent'?'red':'orange')+'"> - '+saved+'</b></div>';
+      }
+    }
+  }
+  html+='<br><button onclick="saveMyAttendance()" style="background:#388E3C;color:white;border:none;padding:12px 25px;border-radius:20px;">Save My Attendance</button>';
+  page.innerHTML=html;
+}
+function saveMyAttendance(){
+  let boxes=document.querySelectorAll('.myAtt'); let count=0;
+  for(let b of boxes){
+    let key=myAttDate+'|'+b.getAttribute('data-subject')+'|'+b.getAttribute('data-idx');
+    attendanceRecords[key]=b.value; count++;
+  }
+  localStorage.setItem('dayimani_attendance', JSON.stringify(attendanceRecords));
+  alert('Attendance Saved! '+count+' learners marked on '+myAttDate);
+  showSection('attendance');
+}
+function showMyProfile(){
+  let t=currentTeacher();
+  document.getElementById('dashboard').style.display='none';
+  let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+  let subs='';
+  for(let e of teacherSubjectEntries(t)){ subs+=e.subject+' - '+e.grade+' - '+getTeacherClasses(e)+'<br>'; }
+  let html=backBtn()+'<h2>👤 My Profile</h2>';
+  html+='<div style="background:white;padding:15px;border-radius:12px;"><b style="font-size:20px;">'+t.name+'</b><br><br>';
+  html+='<b>Phone:</b> '+(t.phone||'-')+'<br><b>Username:</b> '+(t.username||'-')+'<br><br><b>My Subjects:</b><br>'+subs+'</div><br>';
+  html+='<div style="background:#FFF3E0;padding:15px;border-radius:12px;"><h3>🔐 Change My Password</h3>';
+  html+='<input id="myNewPass" type="password" placeholder="New Password" style="width:100%;padding:10px;margin:5px 0;"><br>';
+  html+='<input id="myNewPass2" type="password" placeholder="Confirm New Password" style="width:100%;padding:10px;margin:5px 0;"><br>';
+  html+='<button onclick="changeMyPassword()" style="background:#F57C00;color:white;border:none;padding:12px 25px;border-radius:20px;">Save New Password</button></div>';
+  page.innerHTML=html;
+}
+function changeMyPassword(){
+  let t=currentTeacher();
+  let p1=document.getElementById('myNewPass').value.trim();
+  let p2=document.getElementById('myNewPass2').value.trim();
+  if(!p1){alert('Type new password');return;}
+  if(p1!==p2){alert('Passwords do not match!');return;}
+  if(p1.length<4){alert('Password must be at least 4 characters!');return;}
+  t.password=p1; saveAll(); alert('Your password has been changed ✅');
+  showSection('tprofiles');
+}
+function hideTeacherForbiddenCards(){
+  let t=currentTeacher();
+  if(!t || loggedInUser===adminSettings.user){ return; }
+  let els=document.querySelectorAll('[onclick]');
+  for(let el of els){
+    let oc=el.getAttribute('onclick')||'';
+    if(oc.indexOf("showSection('tattendance')")!==-1 || oc.indexOf('showSection("tattendance")')!==-1){ el.style.display='none'; }
+    if(oc.indexOf("showSection('admin')")!==-1 || oc.indexOf('showSection("admin")')!==-1){ el.style.display='none'; }
+  }
+}
+setInterval(hideTeacherForbiddenCards, 500);
+let prevShowSection = showSection;
+showSection = function(name){
+  let t=currentTeacher();
+  if(t && loggedInUser!==adminSettings.user){
+    if(name==='attendance'){ showMyAttendance(); return; }
+    if(name==='tprofiles'){ showMyProfile(); return; }
+    if(name==='tattendance' || name==='admin'){ alert('⛔ Only Admin can open this section.'); goHome(); return; }
+  }
+  prevShowSection(name);
+};
+// TEACHER VIEW ONLY - BOTH TIMETABLES, NO EDITING
+function showMyAssessmentTimetable(){
+  let t=currentTeacher();
+  document.getElementById('dashboard').style.display='none';
+  let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+  let mine=assessments.filter(function(a){
+    for(let e of teacherSubjectEntries(t)){
+      let classOk=(!e.classes||e.classes.length===0||e.classes.indexOf('All Classes')!==-1||!a.className||a.className==='All Classes'||e.classes.indexOf(a.className)!==-1);
+      if(a.subject===e.subject && a.grade===e.grade && classOk){ return true; }
+    }
+    return false;
+  }).sort(function(a,b){ return (a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')); });
+  let html=backBtn()+'<h2>Assessment & Invigilation - View Only</h2><p style="color:#666;">👁️ You can view and print only. Only Admin can add, edit or delete.</p>';
+  if(mine.length===0){ html+='<p>No assessments for your subjects yet.</p>'; }
+  else{
+    html+='<h3 style="background:#D32F2F;color:white;padding:10px;border-radius:8px;">ASSESSMENT TIMETABLE - My Subjects ('+mine.length+')</h3>';
+    html+='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;border:2px solid #000;background:white;font-size:13px;text-align:center;"><tr style="background:#D32F2F;color:white;"><th style="padding:8px;border:1px solid #000;">Date</th><th style="padding:8px;border:1px solid #000;">Time</th><th style="padding:8px;border:1px solid #000;">Subject</th><th style="padding:8px;border:1px solid #000;">Grade</th><th style="padding:8px;border:1px solid #000;">Class</th></tr>';
+    for(let a of mine){ html+='<tr><td style="padding:8px;border:1px solid #000;">'+a.date+'</td><td style="padding:8px;border:1px solid #000;">'+(a.time||'-')+'</td><td style="padding:8px;border:1px solid #000;"><b>'+a.subject+'</b></td><td style="padding:8px;border:1px solid #000;">'+a.grade+'</td><td style="padding:8px;border:1px solid #000;">'+(a.className||'')+'</td></tr>'; }
+    html+='</table></div><br>';
+    html+='<h3 style="background:#1976D2;color:white;padding:10px;border-radius:8px;">INVIGILATION TIMETABLE - My Subjects</h3>';
+    html+='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;border:2px solid #000;background:white;font-size:13px;text-align:center;"><tr style="background:#1976D2;color:white;"><th style="padding:8px;border:1px solid #000;">Date</th><th style="padding:8px;border:1px solid #000;">Time</th><th style="padding:8px;border:1px solid #000;">Session</th><th style="padding:8px;border:1px solid #000;">Subject</th><th style="padding:8px;border:1px solid #000;">Grade</th><th style="padding:8px;border:1px solid #000;">Class</th><th style="padding:8px;border:1px solid #000;">Venue</th><th style="padding:8px;border:1px solid #000;">Invigilator</th></tr>';
+    for(let a of mine){ html+='<tr><td style="padding:8px;border:1px solid #000;">'+a.date+'</td><td style="padding:8px;border:1px solid #000;"><b>'+(a.time||'-')+'</b></td><td style="padding:8px;border:1px solid #000;">'+(a.session||'Session 1')+'</td><td style="padding:8px;border:1px solid #000;"><b>'+a.subject+'</b></td><td style="padding:8px;border:1px solid #000;">'+a.grade+'</td><td style="padding:8px;border:1px solid #000;">'+(a.className||'')+'</td><td style="padding:8px;border:1px solid #000;">'+(a.venue||'-')+'</td><td style="padding:8px;border:1px solid #000;">'+(a.invigilator||'-')+'</td></tr>'; }
+    html+='</table></div>';
+  }
+  page.innerHTML=html;
+}
+let prevShowSection2 = showSection;
+showSection = function(name){
+  let t=currentTeacher();
+  if(t && loggedInUser!==adminSettings.user && name==='assessment'){ showMyAssessmentTimetable(); return; }
+  prevShowSection2(name);
+};
+// Extra lock: even if a button appears, teacher cannot edit
+let origAddTimetable=addTimetable, origDeleteTimetable=deleteTimetable, origSavePeriodTimes=savePeriodTimes, origAddAssessment=addAssessment, origDeleteAssessment=deleteAssessment;
+function teacherEditBlocked(){ let t=currentTeacher(); if(t && loggedInUser!==adminSettings.user){ alert('⛔ View only. Only Admin can edit the timetable.'); return true; } return false; }
+addTimetable=function(){ if(teacherEditBlocked()){return;} origAddTimetable(); };
+deleteTimetable=function(i){ if(teacherEditBlocked()){return;} origDeleteTimetable(i); };
+savePeriodTimes=function(){ if(teacherEditBlocked()){return;} origSavePeriodTimes(); };
+addAssessment=function(){ if(teacherEditBlocked()){return;} origAddAssessment(); };
+deleteAssessment=function(i){ if(teacherEditBlocked()){return;} origDeleteAssessment(i); };
+
+
+// FIREBASE SYNC - DAYIMANI LMS
+let fbDb=null, fbReady=false, fbApplying=false, fbLastHash='', fbClientId=Math.random().toString(36).slice(2);
+let firebaseConfig={apiKey:"AIzaSyBSjL5v2k4CJYiZw4GczYTQJoeEdRukQyU",authDomain:"dayimani.firebaseapp.com",projectId:"dayimani",storageBucket:"dayimani.firebasestorage.app",messagingSenderId:"524275000109",appId:"1:524275000109:web:887a9e918632880455e9a4"};
+function fbStatus(msg,color){
+  let el=document.getElementById('fbStatus');
+  if(!el){ el=document.createElement('div'); el.id='fbStatus'; el.style.cssText='position:fixed;bottom:10px;right:10px;z-index:9999;color:white;padding:8px 14px;border-radius:20px;font-size:13px;box-shadow:0 2px 8px #999;'; document.body.appendChild(el); }
+  el.innerText=msg; el.style.background=color||'#666';
+}
+function fbCollect(){
+  return {learners:JSON.stringify(learners),teachers:JSON.stringify(teachers),notices:JSON.stringify(notices),assessments:JSON.stringify(assessments),timetables:JSON.stringify(timetables),resources:JSON.stringify(resources),attendance:JSON.stringify(attendanceRecords),teacherAttendance:JSON.stringify(teacherAttendanceRecords),admin:JSON.stringify(adminSettings),periodTimes:JSON.stringify(periodTimes)};
+}
+function fbApply(d){
+  if(!d){ return; }
+  fbApplying=true;
+  try{
+    if(d.learners) learners=JSON.parse(d.learners);
+    if(d.teachers) teachers=JSON.parse(d.teachers);
+    if(d.notices) notices=JSON.parse(d.notices);
+    if(d.assessments) assessments=JSON.parse(d.assessments);
+    if(d.timetables) timetables=JSON.parse(d.timetables);
+    if(d.resources) resources=JSON.parse(d.resources);
+    if(d.attendance) attendanceRecords=JSON.parse(d.attendance);
+    if(d.teacherAttendance) teacherAttendanceRecords=JSON.parse(d.teacherAttendance);
+    if(d.admin) adminSettings=JSON.parse(d.admin);
+    if(d.periodTimes) periodTimes=JSON.parse(d.periodTimes);
+    localStorage.setItem('dayimani_learners',JSON.stringify(learners));
+    localStorage.setItem('dayimani_teachers',JSON.stringify(teachers));
+    localStorage.setItem('dayimani_notices',JSON.stringify(notices));
+    localStorage.setItem('dayimani_assessments',JSON.stringify(assessments));
+    localStorage.setItem('dayimani_timetables',JSON.stringify(timetables));
+    localStorage.setItem('dayimani_resources',JSON.stringify(resources));
+    localStorage.setItem('dayimani_attendance',JSON.stringify(attendanceRecords));
+    localStorage.setItem('dayimani_t_attendance',JSON.stringify(teacherAttendanceRecords));
+    localStorage.setItem('dayimani_admin',JSON.stringify(adminSettings));
+    localStorage.setItem('dayimani_period_times',JSON.stringify(periodTimes));
+    fbLastHash=JSON.stringify(fbCollect());
+    checkLogin();
+  }catch(e){ console.log('Firebase apply error',e); }
+  fbApplying=false;
+}
+function fbPush(){
+  if(!fbReady||fbApplying){ return; }
+  let data=fbCollect(); let hash=JSON.stringify(data);
+  if(hash===fbLastHash){ return; }
+  fbLastHash=hash; fbStatus('☁️ Saving to Firebase...','#F57C00');
+  data.updatedAt=new Date().toISOString(); data.updatedBy=fbClientId;
+  fbDb.collection('dayimani_data').doc('main').set(data).then(function(){ fbStatus('☁️ Firebase Synced ✅','#388E3C'); }).catch(function(e){ fbStatus('☁️ Firebase Error ❌','#D32F2F'); console.log(e); alert('Firebase save error: '+e.message); });
+}
+function fbInit(){
+  try{
+    if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+    fbDb=firebase.firestore(); fbReady=true;
+    fbStatus('☁️ Connecting Firebase...','#F57C00');
+    fbDb.collection('dayimani_data').doc('main').onSnapshot(function(doc){
+      if(doc.exists){
+        let d=doc.data();
+        if(d.updatedBy!==fbClientId){ fbApply(d); }
+        fbStatus('☁️ Firebase Synced ✅','#388E3C');
+      } else {
+        fbLastHash=''; fbPush();
+      }
+    },function(e){ fbStatus('☁️ Firebase Error ❌','#D32F2F'); alert('Firebase error: '+e.message+'\nCheck Firestore Rules / Test Mode'); });
+    setInterval(fbPush,4000);
+  }catch(e){ fbStatus('☁️ Firebase Error ❌','#D32F2F'); alert('Firebase init error: '+e.message); }
+}
+(function(){
+  fbStatus('☁️ Loading Firebase...','#666');
+  let s1=document.createElement('script'); s1.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+  s1.onload=function(){ let s2=document.createElement('script'); s2.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'; s2.onload=fbInit; s2.onerror=function(){fbStatus('☁️ No Internet ❌','#D32F2F');}; document.head.appendChild(s2); };
+  s1.onerror=function(){ fbStatus('☁️ No Internet ❌','#D32F2F'); };
+  document.head.appendChild(s1);
+})();
