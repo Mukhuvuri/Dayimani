@@ -16,7 +16,7 @@ let timetables = JSON.parse(localStorage.getItem('dayimani_timetables') || '[]')
 let resources = JSON.parse(localStorage.getItem('dayimani_resources') || '[]');
 let attendanceRecords = JSON.parse(localStorage.getItem('dayimani_attendance') || '{}');
 let teacherAttendanceRecords = JSON.parse(localStorage.getItem('dayimani_t_attendance') || '{}');
-let adminSettings = JSON.parse(localStorage.getItem('dayimani_admin') || '{"user":"admin","pass":"admin123","school":"Dayimani Secondary School","facebook":"https://www.facebook.com/profile.php?id=61597942442070","whatsapp":""}');
+let adminSettings = JSON.parse(localStorage.getItem('dayimani_admin') || '{"user":"admin","pass":"admin123","school":"Dayimani High School","facebook":"https://www.facebook.com/profile.php?id=61597942442070","whatsapp":""}');
 let loggedInUser = localStorage.getItem('dayimani_loggedin') || sessionStorage.getItem('dayimani_loggedin') || '';
 let periodTimes = JSON.parse(localStorage.getItem('dayimani_period_times') || '{"main":{"Period 1":["07:30","08:30"],"Period 2":["08:30","09:30"],"BREAK 1":["09:30","10:00"],"Period 3":["10:00","11:00"],"Period 4":["11:00","12:00"],"BREAK 2":["12:00","12:30"],"Period 5":["12:30","13:30"],"Period 6":["13:30","14:30"]},"friday":{"Period 1":["07:30","08:15"],"Period 2":["08:15","09:00"],"BREAK 1":["09:00","09:30"],"Period 3":["09:30","10:15"],"Period 4":["10:15","11:00"],"BREAK 2":["11:00","11:30"],"Period 5":["11:30","12:15"],"Period 6":["12:15","13:00"]}}');
 function ttTime(group,row){let t=(periodTimes[group]||{})[row];return t?t[0]+' - '+t[1]:'';}
@@ -33,7 +33,7 @@ function ensureHeader(){
   let loginBox=document.createElement('div');
   loginBox.id='loginBox';
   loginBox.style.cssText='background:white;padding:20px;border-radius:15px;max-width:400px;margin:20px auto;text-align:center;box-shadow:0 2px 8px #ccc;';
-  loginBox.innerHTML='<div style="font-size:50px;">🔐</div><h2>Login - Dayimani LMS</h2><input id="loginUser" placeholder="Username - default: admin" style="width:100%;padding:12px;margin:5px 0;"><br><input id="loginPass" type="password" placeholder="Password - default: admin123" style="width:100%;padding:12px;margin:5px 0;"><br><button onclick="doLogin()" style="background:#388E3C;color:white;border:none;padding:12px 30px;border-radius:20px;width:100%;">Login</button><p id="loginError" style="color:red;display:none;">❌ Wrong username or password!</p><p style="color:#999;font-size:12px;">First time? Use admin / admin123<br>Then change it in Admin Settings</p>';
+  loginBox.innerHTML='<div style="font-size:50px;">🔐</div><h2>Login</h2><input id="loginUser" placeholder="Username" style="width:100%;padding:12px;margin:5px 0;"><br><input id="loginPass" type="password" placeholder="Password" style="width:100%;padding:12px;margin:5px 0;"><br><button onclick="doLogin()" style="background:#388E3C;color:white;border:none;padding:12px 30px;border-radius:20px;width:100%;">Login</button><p id="loginError" style="color:red;display:none;">❌ Wrong username or password!</p><p style="color:#999;font-size:12px;">Welcome to Dayimani High School</p>';
   let dash=document.getElementById('dashboard');
   if(dash){ document.body.insertBefore(loginBox, dash); } else { document.body.appendChild(loginBox); }
   let br=document.createElement('br'); document.body.insertBefore(br, loginBox);
@@ -44,7 +44,7 @@ function checkLogin(){
   let hdr=document.getElementById('topHeader'); if(hdr){ hdr.style.display=loggedInUser?'flex':'none'; }
   let dash=document.getElementById('dashboard');
   let loginBox=document.getElementById('loginBox');
-  let hb=document.getElementById('headerButtons');
+    let hb=document.getElementById('headerButtons');
   let hl=document.getElementById('headerLoginLabel');
   let title=document.getElementById('schoolNameTitle');
   if(title){ title.innerText=adminSettings.school; }
@@ -60,18 +60,6 @@ function checkLogin(){
     let pg=document.getElementById('page'); if(pg){ pg.style.display='none'; }
     if(hb){ hb.style.display='none'; }
     if(hl){ hl.style.display='block'; }
-  }
-}
-function doLogin(){
-  let u=document.getElementById('loginUser').value.trim();
-  let p=document.getElementById('loginPass').value.trim();
-  if(u===adminSettings.user && p===adminSettings.pass){
-    loggedInUser=u; localStorage.setItem('dayimani_loggedin', u); sessionStorage.setItem('dayimani_loggedin', u);
-    document.getElementById('loginError').style.display='none';
-    document.getElementById('loginPass').value='';
-    checkLogin();
-  } else {
-    document.getElementById('loginError').style.display='block';
   }
 }
 function doLogout(){
@@ -217,7 +205,7 @@ function onTimetableGradeChange(){
     if(list.indexOf(old)===-1){ sel.value=''; }
   }
   let classSel=document.getElementById('ttClass');
-  if(classSel){
+    if(classSel){
     let list=getClassesForGrade(g);
     let h='';
     for(let c of list){ h+='<option>'+c+'</option>'; }
@@ -324,7 +312,7 @@ function showSection(name){
     html+='<select id="lGender" style="width:100%;padding:10px;"><option>Male</option><option>Female</option></select><br><br>';
     html+='<input id="lParent" placeholder="Parent Phone - 10 digits only e.g. 0821234567" maxlength="10" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,\'\').slice(0,10)" style="width:100%;padding:10px;margin:5px 0;"><br>';
     html+='<input id="lId" placeholder="ID / Learner Number - 13 digits only" maxlength="13" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,\'\').slice(0,13)" style="width:100%;padding:10px;margin:5px 0;"><br>';
-    html+='<h3>Subjects Doing - <span id="subCount">9 / 9 subjects - ALL COMPULSORY (HSS = 1 subject)</span></h3>';
+    html+='<h3>Subjects Doing - <span id="subCount"></span></h3>';
     html+='<div id="lSubjectsBox" style="background:white;padding:10px;border-radius:10px;text-align:left;">'+learnerSubjectCheckboxes('Grade 8')+'</div><br>';
     html+='<button onclick="addLearner()" style="background:#7B1FA2;color:white;border:none;padding:12px 25px;border-radius:20px;">Save Learner</button></div><hr>';
     for(let c of CLASSES){
@@ -341,7 +329,7 @@ function showSection(name){
     let archived=learners.filter(function(l){return (l.status||'Active')!=='Active';});
     html+='<hr><h2 style="background:#666;color:white;padding:10px;border-radius:8px;">📦 Archived Learners - Transferred / Dropped Out / Graduated / Archived ('+archived.length+')</h2>';
     if(archived.length===0){html+='<p>No archived learners yet.</p>';}
-    for(let l of archived){
+        for(let l of archived){
       let idx=learners.indexOf(l);
       html+='<div style="background:#EEEEEE;padding:12px;margin:8px 0;border-radius:12px;"><b>'+l.surname+' '+l.name+'</b> - '+l.grade+' - Class '+getLearnerClass(l)+' - <b style="color:red;">'+l.status+'</b>'+(l.statusNote?'<br><small>Note: '+l.statusNote+'</small>':'')+'<br><small>Parent: '+(l.parent||'-')+' | ID: '+(l.id||'-')+'</small><br><button onclick="restoreLearner('+idx+')" style="background:#388E3C;color:white;border:none;padding:6px 15px;border-radius:15px;">Restore to Active</button> <button onclick="printSingleLearner('+idx+')">Print</button> <button onclick="deleteLearner('+idx+')">Delete Permanently</button></div>';
     }
@@ -437,7 +425,7 @@ function showSection(name){
     html+='</select> <b>Class:</b> <select onchange="setTimetableClass(this.value)" style="padding:10px;"><option '+(currentTimetableClass==='All Classes'?'selected':'')+'>All Classes</option>'+classOptions(currentTimetableClass)+'</select></p>';
     html+='<div style="background:#E8F5E9;padding:15px;border-radius:12px;"><h3>⏰ Set Period & Break Times</h3><p>Enter start and end time for each period and break. Friday has its OWN separate times.</p>';
     html+=periodTimeInputs('main','📅 Monday - Thursday Times');
-    html+=periodTimeInputs('friday','📅 Friday Times - Standalone');
+        html+=periodTimeInputs('friday','📅 Friday Times - Standalone');
     html+='<button onclick="savePeriodTimes()" style="background:#388E3C;color:white;border:none;padding:12px 25px;border-radius:20px;">Save All Times</button></div><br>';
     html+='<div style="background:#FFF3E0;padding:15px;border-radius:12px;"><h3>Add Timetable Entry</h3>';
     html+='<select id="ttDay" style="width:100%;padding:10px;"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select><br><br>';
@@ -485,10 +473,10 @@ function showSection(name){
       }
       html+='</table></div>';
     }
-    page.innerHTML=html;
+        page.innerHTML=html;
   }
   else if(name==='admin'){
-    let html=backBtn()+'<h2>⚙️ Admin Settings</h2><p style="color:#666;">Only admin can change these!</p>';
+    let html=backBtn()+'<h2>⚙️ Admin Settings</h2>';
     html+='<div style="background:#FFF3E0;padding:15px;border-radius:12px;"><h3>School & Login Settings</h3>';
     html+='<label><b>School Name:</b></label><br><input id="setSchool" value="'+adminSettings.school+'" style="width:100%;padding:10px;margin:5px 0;"><br>';
     html+='<label><b>Username:</b></label><br><input id="setUser" value="'+adminSettings.user+'" style="width:100%;padding:10px;margin:5px 0;"><br>';
@@ -555,7 +543,7 @@ function filterAttendance(){
     let key = date+'|'+subj+'|'+idx;
     let saved = attendanceRecords[key] || 'Present';
     h+='<div style="background:white;padding:10px;margin:5px 0;border-radius:10px;"><b>'+l.surname+' '+l.name+'</b> - '+l.grade+' '+getLearnerClass(l)+' - '+subj+'<br>';
-    h+='<select id="attStatus_'+i+'" data-idx="'+idx+'" style="padding:8px;margin-top:5px;">';
+        h+='<select id="attStatus_'+i+'" data-idx="'+idx+'" style="padding:8px;margin-top:5px;">';
     h+='<option '+(saved==='Present'?'selected':'')+'>Present</option>';
     h+='<option '+(saved==='Absent'?'selected':'')+'>Absent</option>';
     h+='<option '+(saved==='Late'?'selected':'')+'>Late</option>';
@@ -665,7 +653,7 @@ function onEditLearnerGradeChange(){
       let h='<p style="color:#388E3C;font-weight:bold;">Grade 8-9: All learners take ALL 9. HSS History + HSS Geography = 1 Subject.</p>';
       let all9=["Maths","English FAL","Xitsonga HL","Natural Sciences","Technology","Creative Arts","Economic Management Sciences","LO"];
       for(let s of all9){ h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="eSub" value="'+s+'" checked disabled> '+s+' ✅</label>'; }
-      h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="eSub" value="HSS(History)" checked disabled> HSS (History) ✅</label>';
+            h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="eSub" value="HSS(History)" checked disabled> HSS (History) ✅</label>';
       h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="eSub" value="HSS(Geography)" checked disabled> HSS (Geography) ✅</label>';
       box.innerHTML=h;
     }
@@ -774,29 +762,6 @@ function restoreLearner(idx){
   saveAll(); alert(l.surname+' '+l.name+' restored to Active!'); showSection('learners');
 }
 function deleteLearner(i){if(confirm('Delete?')){learners.splice(i,1);saveAll();showSection('learners');}}
-function addTeacher(){
-  let n=document.getElementById('tName').value.trim();
-  if(!n){alert('Type Teacher Name');return;}
-  let ph=document.getElementById('tPhone').value.trim();
-  if(ph!=="" && !/^[0-9]{10}$/.test(ph)){alert('Teacher Phone must be EXACTLY 10 digits! You typed '+ph.length+' digits. Example: 0821234567');return;}
-  let subs=getTeacherSubjects();
-  if(subs.length < 1){alert('Teacher must select at least 1 subject!');return;}
-  if(subs.length > 5){alert('Max 5 subjects only!');return;}
-  for(let i=0;i<subs.length;i++){
-    for(let j=i+1;j<subs.length;j++){
-      if(subs[i].subject===subs[j].subject && subs[i].grade===subs[j].grade){
-        let overlap=false; let overlapName='';
-        for(let a of subs[i].classes){ for(let b of subs[j].classes){ if(a===b){ overlap=true; overlapName=a; } } }
-        if(overlap){
-          alert('Duplicate! '+subs[i].subject+' - '+subs[i].grade+' - '+overlapName+' is selected twice. Remove one or change Class.');
-          return;
-        }
-      }
-    }
-  }
-  teachers.push({name:n,phone:document.getElementById('tPhone').value,subjects:subs,subject:subs.map(function(x){return x.subject;}).join(', ')});
-  saveAll();alert('Teacher Saved!');showSection('tprofiles');
-}
 function deleteTeacher(i){if(confirm('Delete?')){teachers.splice(i,1);saveAll();showSection('tprofiles');}}
 function addTimetable(){
   let g=document.getElementById('ttGrade').value.trim();
@@ -830,7 +795,7 @@ function previewNoticeImage(input){
 }
 function shareNoticeWhatsApp(idx){
   let n=notices[idx];
-  let text='🏫 '+adminSettings.school+' - 📢 '+n.title+'\n\n'+n.text+'\n\n- Dayimani LMS';
+    let text='🏫 '+adminSettings.school+' - 📢 '+n.title+'\n\n'+n.text+'\n\n- Dayimani LMS';
   let url='https://wa.me/?text='+encodeURIComponent(text);
   if(navigator.clipboard){ navigator.clipboard.writeText(text); }
   alert('Opening WhatsApp... Your announcement is already typed! Just choose Parent / Group and press SEND ✅');
@@ -929,7 +894,7 @@ function clearAllData(){
 }
 function openPrint(title, bodyHtml){
   let w = window.open('', '_blank');
-  w.document.write('<html><head><title>'+title+'</title><style>body{font-family:Arial;padding:20px} table{width:100%;border-collapse:collapse;border:2px solid #000 !important;} th,td{border:1px solid #000 !important;padding:8px;text-align:left;} th{background:#DDD !important;border:1px solid #000 !important;} tr{border:1px solid #000 !important;} h1{color:#333}</style></head><body><h1>Dayimani Secondary School - '+title+'</h1><p>Date: '+new Date().toLocaleDateString()+'</p>'+bodyHtml+'<br><br><p>Signature: ______________________</p></body></html>');
+  w.document.write('<html><head><title>'+title+'</title><style>body{font-family:Arial;padding:20px} table{width:100%;border-collapse:collapse;border:2px solid #000 !important;} th,td{border:1px solid #000 !important;padding:8px;text-align:left;} th{background:#DDD !important;border:1px solid #000 !important;} tr{border:1px solid #000 !important;} h1{color:#333}</style></head><body><h1>Dayimani High School - '+title+'</h1><p>Date: '+new Date().toLocaleDateString()+'</p>'+bodyHtml+'<br><br><p>Signature: ______________________</p></body></html>');
   w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 500);
 }
 function printAllLearners(){
@@ -951,7 +916,7 @@ function printLearnersByClass(cls){
 }
 function printSingleLearner(idx){
   let l=learners[idx];
-  let h='<div><h2>'+l.surname+' '+l.name+'</h2><p><b>Grade:</b> '+l.grade+'</p><p><b>Class:</b> '+getLearnerClass(l)+'</p><p><b>Status:</b> '+(l.status||'Active')+'</p><p><b>Subjects ('+getLearnerSubjects(l).length+'):</b> '+getLearnerSubjects(l).join(', ')+'</p><p><b>Gender:</b> '+l.gender+'</p><p><b>Parent Phone:</b> '+(l.parent||'-')+'</p><p><b>ID:</b> '+(l.id||'-')+'</p></div>';
+    let h='<div><h2>'+l.surname+' '+l.name+'</h2><p><b>Grade:</b> '+l.grade+'</p><p><b>Class:</b> '+getLearnerClass(l)+'</p><p><b>Status:</b> '+(l.status||'Active')+'</p><p><b>Subjects ('+getLearnerSubjects(l).length+'):</b> '+getLearnerSubjects(l).join(', ')+'</p><p><b>Gender:</b> '+l.gender+'</p><p><b>Parent Phone:</b> '+(l.parent||'-')+'</p><p><b>ID:</b> '+(l.id||'-')+'</p></div>';
   openPrint('Learner - '+l.surname+' '+l.name, h);
 }
 function printAttendance(){
@@ -1052,7 +1017,7 @@ function addTeacherLoginFields(){
       b.setAttribute('data-login-added','1');
       let div=document.createElement('div');
       div.style.cssText='background:#FFF3E0;padding:10px;border-radius:10px;margin-top:10px;';
-      div.innerHTML='<b>🔐 Allocate Username & Password</b><br><input id="allocUser_'+i+'" value="'+(teachers[i].username||'')+'" placeholder="Username e.g. j.maseko" style="width:100%;padding:10px;margin:5px 0;"><br><input id="allocPass_'+i+'" type="password" value="'+(teachers[i].password||'')+'" placeholder="Password" style="width:100%;padding:10px;margin:5px 0;"><br><button onclick="saveTeacherLogin('+i+')" style="background:#F57C00;color:white;border:none;padding:10px 20px;border-radius:20px;">Save Teacher Login</button>'+(teachers[i].username?'<br><small style="color:green;">✅ Login active: '+teachers[i].username+'</small>':'<br><small style="color:red;">❌ No login allocated yet</small>');
+            div.innerHTML='<b>🔐 Allocate Username & Password</b><br><input id="allocUser_'+i+'" value="'+(teachers[i].username||'')+'" placeholder="Username e.g. j.maseko" style="width:100%;padding:10px;margin:5px 0;"><br><input id="allocPass_'+i+'" type="password" value="'+(teachers[i].password||'')+'" placeholder="Password" style="width:100%;padding:10px;margin:5px 0;"><br><button onclick="saveTeacherLogin('+i+')" style="background:#F57C00;color:white;border:none;padding:10px 20px;border-radius:20px;">Save Teacher Login</button>'+(teachers[i].username?'<br><small style="color:green;">✅ Login active: '+teachers[i].username+'</small>':'<br><small style="color:red;">❌ No login allocated yet</small>');
       b.parentNode.appendChild(div);
     }
     if(b.innerText.indexOf('Admin Settings')!==-1){
@@ -1180,7 +1145,7 @@ function doLogin(){
   let u=document.getElementById('loginUser').value.trim();
   let p=document.getElementById('loginPass').value.trim();
   let teacher=null;
-  for(let t of teachers){ if(t.username===u && t.password===p){ teacher=t; break; } }
+    for(let t of teachers){ if(t.username===u && t.password===p){ teacher=t; break; } }
   if((u===adminSettings.user && p===adminSettings.pass) || teacher){
     loggedInUser=teacher?teacher.name+' ('+u+')':u;
     if(teacher){ localStorage.setItem('dayimani_teacher_user', u); } else { localStorage.removeItem('dayimani_teacher_user'); }
@@ -1295,7 +1260,7 @@ function showMyAssessmentTimetable(){
     html+='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;border:2px solid #000;background:white;font-size:13px;text-align:center;"><tr style="background:#D32F2F;color:white;"><th style="padding:8px;border:1px solid #000;">Date</th><th style="padding:8px;border:1px solid #000;">Time</th><th style="padding:8px;border:1px solid #000;">Subject</th><th style="padding:8px;border:1px solid #000;">Grade</th><th style="padding:8px;border:1px solid #000;">Class</th></tr>';
     for(let a of mine){ html+='<tr><td style="padding:8px;border:1px solid #000;">'+a.date+'</td><td style="padding:8px;border:1px solid #000;">'+(a.time||'-')+'</td><td style="padding:8px;border:1px solid #000;"><b>'+a.subject+'</b></td><td style="padding:8px;border:1px solid #000;">'+a.grade+'</td><td style="padding:8px;border:1px solid #000;">'+(a.className||'')+'</td></tr>'; }
     html+='</table></div><br>';
-    html+='<h3 style="background:#1976D2;color:white;padding:10px;border-radius:8px;">INVIGILATION TIMETABLE - My Subjects</h3>';
+        html+='<h3 style="background:#1976D2;color:white;padding:10px;border-radius:8px;">INVIGILATION TIMETABLE - My Subjects</h3>';
     html+='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;border:2px solid #000;background:white;font-size:13px;text-align:center;"><tr style="background:#1976D2;color:white;"><th style="padding:8px;border:1px solid #000;">Date</th><th style="padding:8px;border:1px solid #000;">Time</th><th style="padding:8px;border:1px solid #000;">Session</th><th style="padding:8px;border:1px solid #000;">Subject</th><th style="padding:8px;border:1px solid #000;">Grade</th><th style="padding:8px;border:1px solid #000;">Class</th><th style="padding:8px;border:1px solid #000;">Venue</th><th style="padding:8px;border:1px solid #000;">Invigilator</th></tr>';
     for(let a of mine){ html+='<tr><td style="padding:8px;border:1px solid #000;">'+a.date+'</td><td style="padding:8px;border:1px solid #000;"><b>'+(a.time||'-')+'</b></td><td style="padding:8px;border:1px solid #000;">'+(a.session||'Session 1')+'</td><td style="padding:8px;border:1px solid #000;"><b>'+a.subject+'</b></td><td style="padding:8px;border:1px solid #000;">'+a.grade+'</td><td style="padding:8px;border:1px solid #000;">'+(a.className||'')+'</td><td style="padding:8px;border:1px solid #000;">'+(a.venue||'-')+'</td><td style="padding:8px;border:1px solid #000;">'+(a.invigilator||'-')+'</td></tr>'; }
     html+='</table></div>';
@@ -1316,7 +1281,6 @@ deleteTimetable=function(i){ if(teacherEditBlocked()){return;} origDeleteTimetab
 savePeriodTimes=function(){ if(teacherEditBlocked()){return;} origSavePeriodTimes(); };
 addAssessment=function(){ if(teacherEditBlocked()){return;} origAddAssessment(); };
 deleteAssessment=function(i){ if(teacherEditBlocked()){return;} origDeleteAssessment(i); };
-
 
 // FIREBASE SYNC - DAYIMANI LMS
 let fbDb=null, fbReady=false, fbApplying=false, fbLastHash='', fbClientId=Math.random().toString(36).slice(2);
@@ -1390,3 +1354,727 @@ function fbInit(){
   s1.onerror=function(){ fbStatus('☁️ No Internet ❌','#D32F2F'); };
   document.head.appendChild(s1);
 })();
+// LEARNER FILTER DROPDOWNS
+let learnerFilterGrade='All', learnerFilterClass='All';
+function getClassSections(){
+  let headers=[];
+  document.querySelectorAll('#page *').forEach(function(el){
+    let t=el.innerText?el.innerText.trim():'';
+    if(/^Class \d+[A-Z]? \(\d+ Active\)$/.test(t) && el.children.length===0){ headers.push(el); }
+  });
+  return headers.map(function(h){
+    let cls=h.innerText.trim().match(/^Class (\d+[A-Z]?)/)[1];
+    let section=h;
+    let p=h.parentElement;
+    while(p && p.id!=='page' && p.innerText && p.innerText.indexOf('Print Class '+cls)>-1){
+      let count=(p.innerText.match(/Class \d+[A-Z]? \(\d+ Active\)/g)||[]).length;
+      if(count!==1){ break; }
+      section=p; p=p.parentElement;
+    }
+        return {cls:cls, grade:cls.replace(/[A-Z]/g,''), header:h, section:section};
+  });
+}
+function applyLearnerFilter(){
+  getClassSections().forEach(function(s){
+    let show=(learnerFilterGrade==='All'||s.grade===learnerFilterGrade) && (learnerFilterClass==='All'||s.cls===learnerFilterClass);
+    if(s.section!==s.header){
+      s.section.style.display=show?'':'none';
+    } else {
+      let el=s.header;
+      while(el){
+        let t=el.innerText?el.innerText.trim():'';
+        if(el!==s.header && /^Class \d+[A-Z]? \(\d+ Active\)$/.test(t)){ break; }
+        el.style.display=show?'':'none';
+        el=el.nextElementSibling;
+      }
+    }
+  });
+}
+function buildLearnerFilter(){
+  let sections=getClassSections();
+  if(!sections.length){ return; }
+  if(document.getElementById('learnerFilterBar')){ return; }
+  let classes=sections.map(function(s){return s.cls;});
+  let bar=document.createElement('div');
+  bar.id='learnerFilterBar';
+  bar.style.cssText='background:#F3E5F5;padding:15px;border-radius:12px;margin:15px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;';
+  bar.innerHTML='<b>🔍 Show Learners:</b>'
+    +'<select id="learnerGradeSelect" style="padding:10px;border-radius:8px;font-size:16px;">'
+    +'<option value="All">All Grades</option><option value="8">Grade 8</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option></select>'
+    +'<select id="learnerClassSelect" style="padding:10px;border-radius:8px;font-size:16px;"><option value="All">All Classes</option></select>';
+  let first=sections[0].section;
+  first.parentNode.insertBefore(bar,first);
+  let gradeSel=document.getElementById('learnerGradeSelect');
+  let classSel=document.getElementById('learnerClassSelect');
+  gradeSel.value=learnerFilterGrade;
+  function fillClasses(){
+    classSel.innerHTML='<option value="All">All Classes</option>';
+    classes.forEach(function(c){
+      if(learnerFilterGrade==='All'||c.replace(/[A-Z]/g,'')===learnerFilterGrade){
+        classSel.innerHTML+='<option value="'+c+'">Class '+c+'</option>';
+      }
+    });
+    classSel.value=learnerFilterClass;
+    if(classSel.value!==learnerFilterClass){ learnerFilterClass='All'; classSel.value='All'; }
+  }
+  fillClasses();
+  gradeSel.onchange=function(){ learnerFilterGrade=this.value; learnerFilterClass='All'; fillClasses(); applyLearnerFilter(); };
+  classSel.onchange=function(){ learnerFilterClass=this.value; applyLearnerFilter(); };
+  applyLearnerFilter();
+}
+setInterval(buildLearnerFilter,800);
+// LEARNERS: SHOW NOTHING UNTIL GRADE PICKED
+learnerFilterGrade='None';
+learnerFilterClass='All';
+setInterval(function(){
+  let gradeSel=document.getElementById('learnerGradeSelect');
+  let classSel=document.getElementById('learnerClassSelect');
+  if(!gradeSel){ return; }
+  if(!gradeSel.querySelector('option[value="None"]')){
+    let opt=document.createElement('option');
+    opt.value='None'; opt.innerText='👆 Select Grade First';
+    gradeSel.insertBefore(opt,gradeSel.firstChild);
+    gradeSel.value=learnerFilterGrade;
+  }
+  if(classSel){ classSel.disabled=(learnerFilterGrade==='None'); }
+  applyLearnerFilter();
+},500);
+
+// TEACHER ATTENDANCE: SURNAME + INITIALS ONLY
+setInterval(function(){
+  let heading='';
+  document.querySelectorAll('#page h1,#page h2,#page h3').forEach(function(h){
+    if(h.textContent.trim()==='Teacher Attendance'){ heading=h; }
+  });
+  if(!heading){ return; }
+  document.querySelectorAll('#page div,#page p,#page small,#page span').forEach(function(el){
+    let t=el.textContent.trim();
+    if(/Grade\s*(8|9|10|11|12)\s+\d+[A-Z]/.test(t) && t.indexOf('Mark Present')===-1){
+      let childHas=false;
+      el.querySelectorAll('div,p,small,span').forEach(function(c){
+        if(/Grade\s*(8|9|10|11|12)\s+\d+[A-Z]/.test(c.textContent)){ childHas=true; }
+      });
+      if(!childHas){ el.style.display='none'; }
+    }
+  });
+},600);
+// PRINT FIX: SUBJECTS -> DATE, REMOVE TOP DATES
+(function(){
+  let oldOpen=window.open;
+  window.open=function(){
+    let win=oldOpen.apply(window,arguments);
+    if(!win){ return win; }
+    let tries=0;
+    let timer=setInterval(function(){
+      tries++;
+      try{
+        let doc=win.document;
+        if(!doc || !doc.body || doc.body.innerHTML.indexOf('Teacher Attendance')===-1){
+          if(tries>30){ clearInterval(timer); }
+          return;
+        }
+        // Get date from heading before removing it
+        let dateMatch=doc.body.innerText.match(/\d{4}-\d{2}-\d{2}/);
+        let dateStr=dateMatch?dateMatch[0]:new Date().toISOString().slice(0,10);
+
+        // Remove dates at top
+        doc.querySelectorAll('h1,h2,h3,p,div').forEach(function(el){
+          let t=el.textContent.trim();
+          if(/^Dayimani High School - Teacher Attendance/.test(t)){
+            el.textContent='Dayimani High School - Teacher Attendance';
+          }
+          if(/^Teacher Attendance - Date:/.test(t)){
+            el.textContent='Teacher Attendance';
+          }
+          if(/^Date:\s*\d{4}[\/-]\d{2}[\/-]\d{2}$/.test(t)){
+            el.style.display='none';
+          }
+        });
+
+        // Subjects column -> Date
+        doc.querySelectorAll('table').forEach(function(table){
+          let headers=table.querySelectorAll('th');
+                    headers.forEach(function(th,i){
+            if(th.textContent.trim()==='Subjects'){
+              th.textContent='Date';
+              table.querySelectorAll('tr').forEach(function(row){
+                let cell=row.children[i];
+                if(cell && cell.tagName==='TD'){ cell.textContent=dateStr; }
+              });
+            }
+          });
+        });
+        if(tries>10){ clearInterval(timer); }
+      }catch(e){ clearInterval(timer); }
+    },300);
+    return win;
+  };
+})();
+// PRINT FIX: ALL BORDERS
+(function(){
+  let oldOpen2=window.open;
+  window.open=function(){
+    let win=oldOpen2.apply(window,arguments);
+    if(!win){ return win; }
+    let tries=0;
+    let timer=setInterval(function(){
+      tries++;
+      try{
+        let doc=win.document;
+        if(!doc || !doc.body || doc.body.innerHTML.indexOf('Teacher Attendance')===-1){
+          if(tries>30){ clearInterval(timer); }
+          return;
+        }
+        if(!doc.getElementById('allBordersStyle')){
+          let style=doc.createElement('style');
+          style.id='allBordersStyle';
+          style.innerHTML='table{border-collapse:collapse !important;width:100% !important;}'
+            +'th,td{border:1px solid black !important;padding:8px !important;text-align:left !important;}';
+          doc.head.appendChild(style);
+        }
+        // Add missing cells so every column gets its border
+        doc.querySelectorAll('table').forEach(function(table){
+          let cols=table.querySelectorAll('th').length;
+          table.querySelectorAll('tr').forEach(function(row){
+            while(row.children.length<cols){
+              row.appendChild(doc.createElement('td'));
+            }
+            for(let i=0;i<row.children.length;i++){
+              row.children[i].style.border='1px solid black';
+              row.children[i].removeAttribute('colspan');
+            }
+          });
+        });
+        if(tries>10){ clearInterval(timer); }
+      }catch(e){ clearInterval(timer); }
+    },300);
+    return win;
+  };
+})();
+// LEARNER ATTENDANCE PRINT: REMOVE GRADE COLUMN + ALL CLASSES
+(function(){
+  let oldOpen3=window.open;
+  window.open=function(){
+    let win=oldOpen3.apply(window,arguments);
+    if(!win){ return win; }
+    let tries=0;
+    let timer=setInterval(function(){
+      tries++;
+      try{
+        let doc=win.document;
+        if(!doc || !doc.body || doc.body.innerHTML.indexOf('Attendance')===-1 || doc.body.innerHTML.indexOf('Surname')===-1){
+          if(tries>30){ clearInterval(timer); }
+          return;
+        }
+        // Top heading: remove All Classes
+        doc.querySelectorAll('h1,h2,h3').forEach(function(el){
+          el.textContent=el.textContent.replace(/\s*-\s*All Classes\s*/,'').trim();
+        });
+        doc.title=doc.title.replace(/\s*-\s*All Classes\s*/,'').trim();
+
+        // Borders
+        if(!doc.getElementById('learnerBordersStyle')){
+          let style=doc.createElement('style');
+          style.id='learnerBordersStyle';
+          style.innerHTML='table{border-collapse:collapse !important;width:100% !important;}'
+            +'th,td{border:1px solid black !important;padding:8px !important;text-align:left !important;}';
+          doc.head.appendChild(style);
+        }
+
+        // Remove Grade column
+        doc.querySelectorAll('table').forEach(function(table){
+          let gradeIndex=-1;
+          table.querySelectorAll('th').forEach(function(th,i){
+            if(th.textContent.trim()==='Grade'){ gradeIndex=i; }
+          });
+          if(gradeIndex>-1){
+            table.querySelectorAll('tr').forEach(function(row){
+              if(row.children[gradeIndex]){ row.removeChild(row.children[gradeIndex]); }
+            });
+          }
+          // Pad missing cells for borders
+          let cols=table.querySelectorAll('th').length;
+          table.querySelectorAll('tr').forEach(function(row){
+            while(row.children.length<cols){ row.appendChild(doc.createElement('td')); }
+            for(let i=0;i<row.children.length;i++){
+              row.children[i].style.border='1px solid black';
+              row.children[i].removeAttribute('colspan');
+            }
+          });
+        });
+        if(tries>10){ clearInterval(timer); }
+      }catch(e){ clearInterval(timer); }
+    },300);
+    return win;
+  };
+})();
+// TEACHER TIMETABLE PRINT: MERGE ALL CLASSES INTO ONE
+(function(){
+  let oldOpen4=window.open;
+  window.open=function(){
+    let win=oldOpen4.apply(window,arguments);
+    if(!win){ return win; }
+    let tries=0, done=false;
+    let timer=setInterval(function(){
+      tries++;
+      try{
+        let doc=win.document;
+        if(done || !doc || !doc.body){ if(tries>30){clearInterval(timer);} return; }
+        let heads=[];
+        doc.querySelectorAll('h1,h2,h3,div').forEach(function(el){
+          let t=el.textContent.trim();
+          if(/^(MAIN|FRIDAY) TIMETABLE/.test(t) && el.children.length===0){ heads.push(t); }
+        });
+        let tables=doc.querySelectorAll('table');
+        if(heads.length<3 || tables.length<3){ if(tries>30){clearInterval(timer);} return; }
+        done=true; clearInterval(timer);
+
+        function classOf(head){
+          let m=head.match(/Grade\s*\d+\s+(\d+[A-Z])/);
+          return m?m[1]:'';
+        }
+        function merge(list){
+          let base=list[0].table.cloneNode(true);
+          list.forEach(function(item,idx){
+            if(idx===0){
+              // label first class cells too
+              item.table.querySelectorAll('tr').forEach(function(row,r){
+                row.querySelectorAll('td').forEach(function(cell,c){
+                  let t=cell.textContent.trim();
+                  if(c>0 && t && t!=='-' && t.indexOf('BREAK')===-1){
+                    base.rows[r].cells[c].textContent=item.cls+': '+t;
+                  }
+                });
+              });
+              return;
+            }
+            item.table.querySelectorAll('tr').forEach(function(row,r){
+              if(!base.rows[r]){ return; }
+              row.querySelectorAll('td').forEach(function(cell,c){
+                let t=cell.textContent.trim();
+                if(c===0 || !t || t==='-' || t.indexOf('BREAK')>-1){ return; }
+                let target=base.rows[r].cells[c];
+                if(!target){ return; }
+                let cur=target.textContent.trim();
+                target.textContent=(cur && cur!=='-' ? cur+' | ' : '')+item.cls+': '+t;
+              });
+            });
+          });
+          return base;
+        }
+
+        let mains=[], fridays=[];
+        heads.forEach(function(h,i){
+          if(!tables[i]){ return; }
+          let item={table:tables[i], cls:classOf(h)};
+          if(h.indexOf('MAIN')===0){ mains.push(item); } else { fridays.push(item); }
+        });
+
+        let title=doc.title || 'Teacher Timetable';
+        let styleHtml='';
+        doc.querySelectorAll('style').forEach(function(s){ styleHtml+=s.outerHTML; });
+        doc.body.innerHTML=styleHtml
+          +'<h1 style="text-align:center;">'+title+'</h1>'
+          +'<h2 style="background:#e4572e;color:white;padding:10px;">MAIN TIMETABLE - Monday to Thursday</h2>'
+          +'<div id="mergedMain"></div>'
+          +'<h2 style="background:#7b2d8b;color:white;padding:10px;">FRIDAY TIMETABLE - Standalone</h2>'
+          +'<div id="mergedFriday"></div>';
+        if(mains.length){ doc.getElementById('mergedMain').appendChild(merge(mains)); }
+        if(fridays.length){ doc.getElementById('mergedFriday').appendChild(merge(fridays)); }
+        doc.querySelectorAll('table').forEach(function(t){
+          t.style.width='100%'; t.style.borderCollapse='collapse';
+        });
+        doc.querySelectorAll('th,td').forEach(function(c){ c.style.border='1px solid black'; });
+      }catch(e){ clearInterval(timer); }
+    },300);
+    return win;
+  };
+})();
+// TEACHER TIMETABLE MERGE FIX
+(function(){
+  let oldOpen5=window.open;
+  window.open=function(){
+    let win=oldOpen5.apply(window,arguments);
+    if(!win){ return win; }
+    let tries=0, done=false;
+    let timer=setInterval(function(){
+      tries++;
+      try{
+        let doc=win.document;
+        if(done || !doc || !doc.body){ if(tries>40){clearInterval(timer);} return; }
+        let heads=[];
+        doc.querySelectorAll('h1,h2,h3,div').forEach(function(el){
+          let t=el.textContent.trim().replace(/\s+/g,' ');
+          if(/^(📅\s*)?(MAIN|FRIDAY) TIMETABLE/.test(t) && t.length<80){
+            if(heads.indexOf(t)===-1){ heads.push(t); }
+          }
+        });
+        let tables=doc.querySelectorAll('table');
+        if(heads.length<3 || tables.length<3){ if(tries>40){clearInterval(timer);} return; }
+        done=true; clearInterval(timer);
+
+        function classOf(h){ let m=h.match(/Grade\s*\d+\s+(\d+[A-Z])/); return m?m[1]:''; }
+        function merge(list){
+          let base=list[0].table.cloneNode(true);
+          list.forEach(function(item){
+            item.table.querySelectorAll('tr').forEach(function(row,r){
+              if(!base.rows[r]){ return; }
+              row.querySelectorAll('td').forEach(function(cell,c){
+                let t=cell.textContent.trim();
+                if(c===0 || !t || t==='-' || t.indexOf('BREAK')>-1){ return; }
+                let target=base.rows[r].cells[c];
+                if(!target){ return; }
+                let cur=target.textContent.trim();
+                if(item===list[0]){ target.textContent=item.cls+': '+t; }
+                else{ target.textContent=(cur && cur!=='-' ? cur+' | ' : '')+item.cls+': '+t; }
+              });
+            });
+          });
+          return base;
+        }
+        let mains=[], fridays=[];
+        heads.forEach(function(h,i){
+          if(!tables[i]){ return; }
+          let item={table:tables[i], cls:classOf(h)};
+          if(h.indexOf('MAIN')>-1){ mains.push(item); } else { fridays.push(item); }
+        });
+        let title=doc.title||'Teacher Timetable';
+        let styleHtml='';
+        doc.querySelectorAll('style').forEach(function(s){ styleHtml+=s.outerHTML; });
+        doc.body.innerHTML=styleHtml
+          +'<h1 style="text-align:center;">'+title+'</h1>'
+          +'<h2 style="background:#e4572e;color:white;padding:10px;">📅 MAIN TIMETABLE - Monday to Thursday</h2><div id="mMain"></div>'
+          +'<h2 style="background:#7b2d8b;color:white;padding:10px;">📅 FRIDAY TIMETABLE - Standalone</h2><div id="mFriday"></div>';
+        if(mains.length){ doc.getElementById('mMain').appendChild(merge(mains)); }
+        if(fridays.length){ doc.getElementById('mFriday').appendChild(merge(fridays)); }
+        doc.querySelectorAll('table').forEach(function(t){ t.style.width='100%'; t.style.borderCollapse='collapse'; });
+        doc.querySelectorAll('th,td').forEach(function(c){ c.style.border='1px solid black'; });
+      }catch(e){ clearInterval(timer); }
+    },300);
+    return win;
+  };
+})();
+// SUBJECT ALLOCATION PER CLASS - 5 MAJORS + 1 PER GROUP = 7
+let MAJORS=["Xitsonga HL","English FAL","Maths","LO","Physical Sciences"];
+let CLASS_ALLOCATION={
+  "10A":[["CAT","Geography","Agricultural Sciences"],["Life Sciences","Accounting"]],
+  "10B":[["Life Sciences"],["Agricultural Sciences"]],
+  "11A":[["Accounting","Tourism"],["CAT","Geography"]],
+  "11B":[["Life Sciences"],["CAT","Agricultural Sciences"]],
+  "12A":[["Life Sciences"],["CAT","Agricultural Sciences"]],
+   "12B":[["CAT","Geography"],["Accounting","Tourism","History"]],
+  "12C":[["Life Sciences"],["Agricultural Sciences"]]
+};
+function allocationHtml(cls,prefix,existing){
+  existing=existing||[];
+  if(!CLASS_ALLOCATION[cls]){
+    return '<p style="color:#D32F2F;font-weight:bold;">⚠️ No subject allocation for Class '+cls+' yet. Learner cannot be saved.</p>';
+  }
+  let h='<h4 style="background:#E3F2FD;padding:8px;border-radius:8px;">Class '+cls+' - 5 Majors 🔒 + Choose 1 per group = 7 Subjects</h4>';
+  h+='<b>5 Compulsory Majors:</b><br>';
+  for(let s of MAJORS){
+    h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="'+prefix+'Sub" value="'+s+'" checked disabled> '+s+' 🔒</label>';
+  }
+  CLASS_ALLOCATION[cls].forEach(function(group,gi){
+    let locked=group.length===1;
+    h+='<br><b>Choice '+(gi+1)+(locked?' 🔒 Compulsory for '+cls:' - Pick ONLY 1')+':</b><br>';
+    for(let s of group){
+      let checked=(locked||existing.indexOf(s)>-1)?'checked':'';
+      let dis=locked?'disabled':'';
+      h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="'+prefix+'Sub allocChoice" data-group="'+gi+'" value="'+s+'" '+checked+' '+dis+' onchange="allocPick(this,\''+prefix+'\')"> '+s+(locked?' 🔒':'')+'</label>';
+    }
+  });
+  return h;
+}
+function allocPick(el,prefix){
+  if(el.checked){
+    document.querySelectorAll('.'+prefix+'Sub.allocChoice[data-group="'+el.dataset.group+'"]').forEach(function(c){
+      if(c!==el){ c.checked=false; }
+    });
+  }
+  allocCount(prefix);
+}
+function allocCount(prefix){
+  let n=document.querySelectorAll('.'+prefix+'Sub:checked').length;
+  let lbl=document.getElementById(prefix==='l'?'subCount':'eSubCount');
+  if(lbl){ lbl.innerText=n+' / 7 subjects selected'; }
+  return n;
+}
+function allocValid(cls,prefix){
+  if(!CLASS_ALLOCATION[cls]){ alert('⚠️ No subject allocation for Class '+cls+' yet.'); return false; }
+  for(let gi=0;gi<2;gi++){
+    let n=document.querySelectorAll('.'+prefix+'Sub.allocChoice[data-group="'+gi+'"]:checked').length;
+    if(n!==1){ alert('⚠️ Class '+cls+': Pick exactly 1 subject in Choice '+(gi+1)+'.'); return false; }
+  }
+  if(allocCount(prefix)!==7){ alert('⚠️ Learner must have exactly 7 subjects: 5 majors + Choice 1 + Choice 2.'); return false; }
+  return true;
+}
+function renderAlloc(prefix){
+  let gradeEl=document.getElementById(prefix+'Grade');
+  let classEl=document.getElementById(prefix+'Class');
+  let box=document.getElementById(prefix+'SubjectsBox');
+  if(!gradeEl||!classEl||!box){ return; }
+  let grade=gradeEl.value, cls=classEl.value;
+  if(grade==='Grade 8'||grade==='Grade 9'){ box.dataset.allocCls=''; return; }
+  if(box.dataset.allocCls===cls){ return; }
+  let existing=[];
+  box.querySelectorAll('input:checked').forEach(function(c){ existing.push(c.value); });
+  box.innerHTML=allocationHtml(cls,prefix,existing);
+  box.dataset.allocCls=cls;
+  allocCount(prefix);
+}
+setInterval(function(){
+  ['l','e'].forEach(function(prefix){
+    let classEl=document.getElementById(prefix+'Class');
+    if(classEl && !classEl.dataset.allocHook){
+      classEl.dataset.allocHook='1';
+      classEl.addEventListener('change',function(){
+        let box=document.getElementById(prefix+'SubjectsBox');
+        if(box){ box.dataset.allocCls=''; box.innerHTML=''; }
+        renderAlloc(prefix);
+      });
+    }
+    renderAlloc(prefix);
+  });
+},500);
+let origAddLearnerAlloc=addLearner;
+addLearner=function(){
+  let g=document.getElementById('lGrade').value;
+  if(g!=='Grade 8'&&g!=='Grade 9'){
+    renderAlloc('l');
+    if(!allocValid(document.getElementById('lClass').value,'l')){ return; }
+  }
+  origAddLearnerAlloc();
+};
+let origUpdateLearnerAlloc=updateLearner;
+updateLearner=function(idx){
+  let g=document.getElementById('eGrade').value;
+  if(g!=='Grade 8'&&g!=='Grade 9'){
+    renderAlloc('e');
+    if(!allocValid(document.getElementById('eClass').value,'e')){ return; }
+  }
+  origUpdateLearnerAlloc(idx);
+};
+// TIMETABLE SUBJECT DROPDOWN - GROUPED PER CLASS
+function groupedTimetableSubjects(){
+  let classEl=document.getElementById('ttClass');
+  let gradeEl=document.getElementById('ttGrade');
+  let subjEl=document.getElementById('ttSubject');
+  if(!classEl||!subjEl){ return; }
+  let cls=classEl.value;
+  if(subjEl.dataset.groupedFor===cls){ return; }
+
+  // Class decides the grade, e.g. 10A = Grade 10
+  if(gradeEl){ gradeEl.value='Grade '+cls.replace(/[A-Z]/g,''); }
+
+  let old=subjEl.value;
+  let h='<option value="">-- Select Subject - Class '+cls+' --</option>';
+
+  if(CLASS_ALLOCATION[cls]){
+    h+='<optgroup label="5 Majors - Whole Class">';
+    for(let s of MAJORS){ h+='<option>'+s+'</option>'; }
+    h+='</optgroup>';
+    CLASS_ALLOCATION[cls].forEach(function(group,gi){
+      let line=group.join(' / ');
+      h+='<optgroup label="Choice '+(gi+1)+(group.length>1?' - Same Period, Learners Split':' - Compulsory')+'">';
+      h+='<option>'+line+'</option>';
+      h+='</optgroup>';
+    });
+  } else {
+    h+='<optgroup label="GET Phase - Grade 8-9">';
+    for(let s of SUBJECTS_BY_PHASE["GET Phase - Grade 8-9"]){ h+='<option>'+s+'</option>'; }
+    h+='</optgroup>';
+  }
+
+  subjEl.innerHTML=h;
+  subjEl.dataset.groupedFor=cls;
+  // Keep old pick only if it still exists in the new list
+  for(let o of subjEl.options){ if(o.value===old){ subjEl.value=old; } }
+}
+setInterval(function(){
+  let classEl=document.getElementById('ttClass');
+  if(classEl && !classEl.dataset.groupHook){
+    classEl.dataset.groupHook='1';
+    classEl.addEventListener('change',function(){
+      let subjEl=document.getElementById('ttSubject');
+      if(subjEl){ subjEl.dataset.groupedFor=''; }
+      groupedTimetableSubjects();
+    });
+  }
+  groupedTimetableSubjects();
+},500);
+// ASSESSMENT TABLES: MERGED CELLS + DURATION AFTER SUBJECT
+function deleteAssessmentGroup(date,subject,grade,session,time){
+  if(!confirm('Delete '+subject+' - '+grade+' - '+date+' for ALL classes?')){ return; }
+  for(let i=assessments.length-1;i>=0;i--){
+    let a=assessments[i];
+    if(a.date===date && a.subject===subject && a.grade===grade &&
+       (a.session||'Session 1')===session && (a.time||'')===time){
+      assessments.splice(i,1);
+    }
+  }
+  saveAll();
+  showSection('assessment');
+}
+function assessmentOfRow(row){
+  let btn=row.querySelector('button[onclick*="deleteAssessment("]');
+  if(!btn){ return null; }
+  let m=(btn.getAttribute('onclick')||'').match(/deleteAssessment\((\d+)\)/);
+  return m ? assessments[parseInt(m[1])] : null;
+}
+function groupDeleteBtn(row,a){
+  let btn=row.querySelector('button');
+  if(btn && !btn.dataset.groupDelete){
+    btn.dataset.groupDelete='1';
+    btn.setAttribute('onclick',"deleteAssessmentGroup('"+a.date+"','"+a.subject.replace(/'/g,"\\'")+"','"+a.grade+"','"+(a.session||'Session 1')+"','"+(a.time||'')+"')");
+  }
+}
+function findTableAfter(headingText){
+  let found=null;
+  document.querySelectorAll('#page h1,#page h2,#page h3').forEach(function(h){
+    if(found || h.textContent.trim().indexOf(headingText)!==0){ return; }
+    let el=h.nextElementSibling;
+    while(el){
+      if(el.tagName==='TABLE'){ found=el; break; }
+      let t=el.querySelector ? el.querySelector('table') : null;
+      if(t){ found=t; break; }
+      el=el.nextElementSibling;
+    }
+  });
+  return found;
+}
+function assessmentKey(a){
+  return a.date+'|'+(a.time||'')+'|'+(a.session||'Session 1')+'|'+a.subject+'|'+a.grade;
+}
+setInterval(function(){
+  let subj=document.getElementById('aSubject');
+  if(subj && !document.getElementById('aDuration')){
+    let inp=document.createElement('input');
+    inp.id='aDuration';
+    inp.placeholder='Duration e.g. 1 hour 30 min';
+    inp.style.cssText='width:100%;padding:10px;margin:5px 0;';
+    subj.parentNode.insertBefore(inp, subj.nextSibling);
+  }
+
+  // TOP TABLE: one grade + one subject + one session = one line
+  let top=findTableAfter('ASSESSMENT TIMETABLE');
+  if(top && top.dataset.mergedFor!==String(assessments.length)){
+    top.dataset.mergedFor=String(assessments.length);
+    let seen={};
+    top.querySelectorAll('tr').forEach(function(row){
+      let a=assessmentOfRow(row);
+      if(!a){ return; }
+      groupDeleteBtn(row,a);
+      let key=assessmentKey(a);
+      if(seen[key]){ row.style.display='none'; return; }
+      seen[key]=true;
+      row.style.display='';
+      let cells=row.querySelectorAll('td');
+      if(cells[1]){
+        cells[1].innerHTML='<b>'+a.subject+'</b><br><small>'+(a.session||'Session 1')+(a.time?' - '+a.time:'')+(a.duration?' - '+a.duration:'')+'</small>';
+      }
+    });
+  }
+
+  // BOTTOM TABLE: merged Date/Time/Session/Subject/Duration cells
+  let bottom=findTableAfter('INVIGILATION TIMETABLE');
+  if(bottom && bottom.dataset.mergedFor!==String(assessments.length)){
+    bottom.dataset.mergedFor=String(assessments.length);
+
+    // Duration column after Subject
+    bottom.querySelectorAll('tr').forEach(function(row){
+      if(row.dataset.durationAdded){ return; }
+      row.dataset.durationAdded='1';
+      let a=assessmentOfRow(row);
+      let cell=document.createElement(row.querySelector('th')?'th':'td');
+      cell.textContent=row.querySelector('th')?'Duration':((a&&a.duration)||'-');
+      cell.style.cssText='padding:8px;border:1px solid #000;vertical-align:middle;';
+      let ref=row.children[4];
+      if(ref){ row.insertBefore(cell,ref); } else { row.appendChild(cell); }
+    });
+
+    // Put rows of the same sitting next to each other, classes in order
+    let rows=[];
+    bottom.querySelectorAll('tr').forEach(function(row){
+      let a=assessmentOfRow(row);
+      if(a){ groupDeleteBtn(row,a); rows.push({row:row,a:a}); }
+    });
+    rows.sort(function(x,y){
+      let k=assessmentKey(x.a).localeCompare(assessmentKey(y.a));
+      return k!==0 ? k : (x.a.className||'').localeCompare(y.a.className||'');
+    });
+    rows.forEach(function(r){ bottom.appendChild(r.row); });
+
+    // Merge: first row cells stretch down, repeat cells hidden
+    let i=0;
+    while(i<rows.length){
+      let j=i;
+      while(j<rows.length && assessmentKey(rows[j].a)===assessmentKey(rows[i].a)){ j++; }
+      let count=j-i;
+      if(count>1){
+        let firstCells=rows[i].row.children;
+        // 0 Date,1 Time,2 Session,3 Subject,4 Duration, last = Delete
+        [0,1,2,3,4,firstCells.length-1].forEach(function(c){
+          if(firstCells[c]){
+            firstCells[c].rowSpan=count;
+            firstCells[c].style.verticalAlign='middle';
+          }
+        });
+        for(let k=i+1;k<j;k++){
+          let cells=rows[k].row.children;
+          [0,1,2,3,4,cells.length-1].forEach(function(c){
+            if(cells[c]){ cells[c].style.display='none'; }
+          });
+        }
+      }
+      i=j;
+    }
+  }
+},500);
+let origAddAssessmentDur=addAssessment;
+addAssessment=function(){
+  let before=assessments.length;
+  origAddAssessmentDur();
+  let dur=document.getElementById('aDuration');
+  if(assessments.length>before && dur && dur.value.trim()){
+    assessments[assessments.length-1].duration=dur.value.trim();
+    saveAll();
+  }
+};
+function mergedAssessments(grade,cls){
+  let groups={}, order=[];
+  assessments.filter(function(a){
+    return a.grade===grade && (cls==='All Classes'||(a.className||'All Classes')===cls);
+  }).sort(function(a,b){
+    let k=(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||''));
+    return k!==0 ? k : (a.className||'').localeCompare(b.className||'');
+  }).forEach(function(a){
+    let key=assessmentKey(a);
+    if(!groups[key]){ groups[key]=[]; order.push(key); }
+    groups[key].push(a);
+  });
+  return order.map(function(k){ return groups[k]; });
+}
+function printAssessmentsByGrade(grade, cls){
+  let groups=mergedAssessments(grade,cls);
+  let h='<h2>ASSESSMENT TIMETABLE - '+grade+' ('+groups.length+')</h2><table><tr><th>Date</th><th>Time</th><th>Session</th><th>Subject</th><th>Duration</th><th>Grade</th></tr>';
+  for(let g of groups){ let a=g[0];
+    h+='<tr><td>'+a.date+'</td><td><b>'+(a.time||'-')+'</b></td><td>'+(a.session||'Session 1')+'</td><td>'+a.subject+'</td><td>'+(a.duration||'-')+'</td><td>'+a.grade+'</td></tr>';
+  }
+  h+='</table>'; openPrint('Assessment Timetable - '+grade, h);
+}
+function printInvigilationByGrade(grade, cls){
+  let groups=mergedAssessments(grade,cls);
+  let h='<h2>INVIGILATION TIMETABLE - '+grade+'</h2><table><tr><th>Date</th><th>Time</th><th>Session</th><th>Subject</th><th>Duration</th><th>Class</th><th>Venue</th><th>Invigilator</th></tr>';
+  for(let g of groups){
+    g.forEach(function(a,idx){
+      h+='<tr>';
+      if(idx===0){
+        let rs=g.length>1?' rowspan="'+g.length+'" style="vertical-align:middle;"':'';
+        h+='<td'+rs+'>'+a.date+'</td><td'+rs+'><b>'+(a.time||'-')+'</b></td><td'+rs+'>'+(a.session||'Session 1')+'</td><td'+rs+'>'+a.subject+'</td><td'+rs+'>'+(a.duration||'-')+'</td>';
+      }
+      h+='<td>'+(a.className||'All')+'</td><td>'+(a.venue||'-')+'</td><td>'+(a.invigilator||'-')+'</td></tr>';
+    });
+  }
+  h+='</table>'; openPrint('Invigilation Timetable - '+grade, h);
+}
