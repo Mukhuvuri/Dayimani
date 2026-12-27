@@ -138,12 +138,9 @@ function subjectDropdownForGrade(id, grade, onchange){
 function learnerSubjectCheckboxes(grade){
   let ph = getPhaseForGrade(grade);
   if(grade==="Grade 8"||grade==="Grade 9"){
-    let h='<h4 style="background:#E3F2FD;padding:8px;border-radius:8px;margin:10px 0 5px 0;">'+ph+' - ALL 9 COMPULSORY - '+grade+' - HSS = 1 Subject, 2 Parts</h4>';
-    let all9=["Maths","English FAL","Xitsonga HL","Natural Sciences","Technology","Creative Arts","Economic Management Sciences","LO"];
-    for(let s of all9){ h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="lSub" value="'+s+'" checked disabled> '+s+' ✅</label>'; }
-    h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="lSub" value="HSS(History)" checked disabled> HSS (History) - Part 1 ✅</label>';
-    h+='<label style="display:inline-block;width:48%;padding:5px;"><input type="checkbox" class="lSub" value="HSS(Geography)" checked disabled> HSS (Geography) - Part 2 ✅</label>';
-    h+='<p style="color:#388E3C;font-weight:bold;">Grade 8-9: All learners take ALL subjects. HSS History + HSS Geography = 1 Subject (HSS). Total = 9 Subjects.</p>';
+    let all9=["Maths","English FAL","Xitsonga HL","Natural Sciences","Technology","Creative Arts","Economic Management Sciences","LO","HSS(History)","HSS(Geography)"];
+    let h='<p style="color:#388E3C;font-weight:bold;">'+grade+': All 9 subjects compulsory, added automatically.</p>';
+    for(let s of all9){ h+='<input type="checkbox" class="lSub" value="'+s+'" checked style="display:none;">'; }
     return h;
   }
   let list = getSubjectsForGrade(grade);
@@ -894,7 +891,7 @@ function clearAllData(){
 }
 function openPrint(title, bodyHtml){
   let w = window.open('', '_blank');
-  w.document.write('<html><head><title>'+title+'</title><style>body{font-family:Arial;padding:20px} table{width:100%;border-collapse:collapse;border:2px solid #000 !important;} th,td{border:1px solid #000 !important;padding:8px;text-align:left;} th{background:#DDD !important;border:1px solid #000 !important;} tr{border:1px solid #000 !important;} h1{color:#333}</style></head><body><h1>Dayimani High School - '+title+'</h1><p>Date: '+new Date().toLocaleDateString()+'</p>'+bodyHtml+'<br><br><p>Signature: ______________________</p></body></html>');
+  w.document.write('<html><head><title>'+title+'</title><style>body{font-family:Arial;padding:20px} table{width:100%;border-collapse:collapse;border:2px solid #000 !important;} th,td{border:1px solid #000 !important;padding:8px;text-align:left;} th{background:#DDD !important;border:1px solid #000 !important;} tr{border:1px solid #000 !important;} h1{color:#333}</style></head><body><h1>Dayimani High School - '+title+' '+bodyHtml+'<br><br><p>Signature: ______________________</p></body></html>');
   w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 500);
 }
 function printAllLearners(){
@@ -1161,39 +1158,110 @@ function doLogin(){
 let myAttDate = new Date().toISOString().split('T')[0];
 function showMyAttendance(){
   let t=currentTeacher();
+  if(!window.myAttType){ window.myAttType='Class'; }
+  let isExtra = window.myAttType==='Extra';
   document.getElementById('dashboard').style.display='none';
   let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+  let niceDate=new Date(myAttDate+'T00:00:00').toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'});
   let html=backBtn()+'<h2>My Learners Attendance - '+t.name+'</h2>';
-  html+='<p>Date: <input type="date" id="myAttDate" value="'+myAttDate+'" onchange="myAttDate=this.value;showSection(\'attendance\')"></p>';
+  html+='<p>Date: <input type="date" id="myAttDate" value="'+myAttDate+'" onchange="myAttDate=this.value;showSection(\'attendance\')"> ';
+  html+='<b>Register Type:</b> <select onchange="window.myAttType=this.value;showSection(\'attendance\')" style="padding:8px;">'
+    +'<option value="Class"'+(!isExtra?' selected':'')+'>Class Lesson</option>'
+    +'<option value="Extra"'+(isExtra?' selected':'')+'>Extra Lesson (Whole Grade)</option></select></p>';
+  let groups={}, order=[];
   for(let e of teacherSubjectEntries(t)){
+    let key=e.subject+'|'+e.grade;
+    if(!groups[key]){ groups[key]={subject:e.subject,grade:e.grade,classes:[]}; order.push(key); }
     let classes=(!e.classes||e.classes.indexOf('All Classes')!==-1)?getClassesForGrade(e.grade):e.classes;
-    for(let c of classes){
-      let list=learners.filter(function(l){ return (l.status||'Active')==='Active' && l.grade===e.grade && getLearnerClass(l)===c && getLearnerSubjects(l).indexOf(e.subject)!==-1; });
-      html+='<h3 style="background:#2E7D32;color:white;padding:8px;border-radius:8px;">'+e.subject+' - '+e.grade+' - Class '+c+' ('+list.length+')</h3>';
-      if(list.length===0){ html+='<p>No learners registered for this subject/class yet.</p>'; }
-      for(let l of list){
-        let idx=learners.indexOf(l);
-        let key=myAttDate+'|'+e.subject+'|'+idx;
-        let saved=attendanceRecords[key]||'Present';
-        html+='<div style="background:white;padding:10px;margin:5px 0;border-radius:10px;"><b>'+l.surname+' '+l.name+'</b> - '+l.grade+' '+getLearnerClass(l)+' - '+e.subject+'<br>';
-        html+='<select class="myAtt" data-subject="'+e.subject+'" data-idx="'+idx+'" style="padding:8px;margin-top:5px;">';
-        html+='<option '+(saved==='Present'?'selected':'')+'>Present</option><option '+(saved==='Absent'?'selected':'')+'>Absent</option><option '+(saved==='Late'?'selected':'')+'>Late</option>';
-        html+='</select> <b style="color:'+(saved==='Present'?'green':saved==='Absent'?'red':'orange')+'"> - '+saved+'</b></div>';
+    for(let c of classes){ if(groups[key].classes.indexOf(c)===-1){ groups[key].classes.push(c); } }
+  }
+  function attTable(g,list){
+    let h='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;background:white;text-align:center;">';
+    h+='<tr style="background:#E8F5E9;"><th style="padding:8px;">No.</th><th style="padding:8px;text-align:left;">Surname</th><th style="padding:8px;text-align:left;">Name</th><th style="padding:8px;">Class</th><th style="padding:8px;color:green;">Present</th><th style="padding:8px;color:red;">Absent</th><th style="padding:8px;color:orange;">Late</th></tr>';
+    list.forEach(function(l,i){
+      let idx=learners.indexOf(l);
+      let savedKey=isExtra ? myAttDate+'|'+g.subject+'|Extra|'+idx : myAttDate+'|'+g.subject+'|'+idx;
+      let saved=attendanceRecords[savedKey]||'Present';
+      let radioName='att_'+g.subject.replace(/[^A-Za-z0-9]/g,'')+'_'+idx;
+      h+='<tr><td style="padding:8px;">'+(i+1)+'</td>'
+        +'<td style="padding:8px;text-align:left;"><b>'+l.surname+'</b></td>'
+        +'<td style="padding:8px;text-align:left;">'+l.name+'</td>'
+        +'<td style="padding:8px;">'+getLearnerClass(l)+'</td>';
+      ['Present','Absent','Late'].forEach(function(status){
+        h+='<td style="padding:8px;"><input type="radio" class="myAtt" name="'+radioName+'" value="'+status+'" data-subject="'+g.subject+'" data-idx="'+idx+'"'+(saved===status?' checked':'')+' style="width:22px;height:22px;cursor:pointer;"></td>';
+      });
+      h+='</tr>';
+    });
+    return h+'</table></div>';
+  }
+  for(let key of order){
+    let g=groups[key];
+    html+='<div class="attGradeGroup">';
+    if(isExtra){
+      let list=learners.filter(function(l){
+        return (l.status||'Active')==='Active' && l.grade===g.grade &&
+          g.classes.indexOf(getLearnerClass(l))!==-1 &&
+          getLearnerSubjects(l).indexOf(g.subject)!==-1;
+      }).sort(function(a,b){ return (a.surname+' '+a.name).localeCompare(b.surname+' '+b.name); });
+      html+='<h3 style="background:#6A1B9A;color:white;padding:10px;border-radius:8px;">'+g.subject+' - '+g.grade+' - Extra Lesson (Whole Grade) - '+niceDate+' ('+list.length+')</h3>';
+      if(list.length===0){ html+='<p>No learners registered for this subject yet.</p>'; }
+      else{
+        html+=attTable(g,list);
+        html+='<br><button class="attPrintBtn" onclick="printGradeAttendance(this)" style="background:#000;color:white;border:none;padding:10px 22px;border-radius:20px;">Print Extra Lesson - '+g.subject+' '+g.grade+'</button>';
+      }
+    } else {
+      html+='<h3 style="background:#1B5E20;color:white;padding:10px;border-radius:8px;">'+g.subject+' - '+g.grade+' - '+niceDate+'</h3>';
+      html+='<button class="attPrintBtn" onclick="printGradeAttendance(this)" style="background:#512DA8;color:white;border:none;padding:10px 22px;border-radius:20px;margin-bottom:10px;">Print All '+g.grade+' Classes - '+g.subject+'</button>';
+      for(let c of g.classes){
+        let list=learners.filter(function(l){
+          return (l.status||'Active')==='Active' && l.grade===g.grade &&
+            getLearnerClass(l)===c &&
+            getLearnerSubjects(l).indexOf(g.subject)!==-1;
+        }).sort(function(a,b){ return (a.surname+' '+a.name).localeCompare(b.surname+' '+b.name); });
+        html+='<div class="attGroup">';
+        html+='<h4 style="background:#2E7D32;color:white;padding:8px;border-radius:8px;">'+g.subject+' - '+g.grade+' - Class '+c+' - '+niceDate+' ('+list.length+')</h4>';
+        if(list.length===0){
+          html+='<p>No learners registered for this class yet.</p></div>';
+          continue;
+        }
+        html+=attTable(g,list);
+        html+='<br><button class="attPrintBtn" onclick="printClassAttendance(this)" style="background:#000;color:white;border:none;padding:10px 22px;border-radius:20px;">Print Class '+c+' - '+g.subject+'</button>';
+        html+='</div><br>';
       }
     }
+    html+='</div><hr>';
   }
-  html+='<br><button onclick="saveMyAttendance()" style="background:#388E3C;color:white;border:none;padding:12px 25px;border-radius:20px;">Save My Attendance</button>';
+  html+='<button onclick="saveMyAttendance()" style="background:#388E3C;color:white;border:none;padding:12px 25px;border-radius:20px;">Save My Attendance</button>';
   page.innerHTML=html;
 }
 function saveMyAttendance(){
-  let boxes=document.querySelectorAll('.myAtt'); let count=0;
+  let isExtra = window.myAttType==='Extra';
+  let boxes=document.querySelectorAll('.myAtt:checked'); let count=0;
   for(let b of boxes){
-    let key=myAttDate+'|'+b.getAttribute('data-subject')+'|'+b.getAttribute('data-idx');
+    let key=isExtra
+      ? myAttDate+'|'+b.getAttribute('data-subject')+'|Extra|'+b.getAttribute('data-idx')
+      : myAttDate+'|'+b.getAttribute('data-subject')+'|'+b.getAttribute('data-idx');
     attendanceRecords[key]=b.value; count++;
   }
   localStorage.setItem('dayimani_attendance', JSON.stringify(attendanceRecords));
-  alert('Attendance Saved! '+count+' learners marked on '+myAttDate);
+  alert((isExtra?'Extra Lesson ':'')+'Attendance Saved! '+count+' learners marked on '+myAttDate);
   showSection('attendance');
+}
+function printAttendanceBlock(block){
+  let clone=block.cloneNode(true);
+  clone.querySelectorAll('.attPrintBtn').forEach(function(b){ b.remove(); });
+  let content='<h2>My Learners Attendance - '+currentTeacher().name+'</h2>'+clone.innerHTML;
+  let w=window.open('','_blank');
+  w.document.write('<html><head><title>Attendance</title><style>table{width:100%;border-collapse:collapse;}th,td{border:1px solid #000;padding:6px;text-align:center;}h3{background:#1B5E20;color:white;padding:8px;}h4{background:#2E7D32;color:white;padding:8px;}</style></head><body>'+content+'</body></html>');
+  w.document.close();
+  w.focus();
+  w.print();
+}
+function printClassAttendance(btn){
+  printAttendanceBlock(btn.closest('.attGroup'));
+}
+function printGradeAttendance(btn){
+  printAttendanceBlock(btn.closest('.attGradeGroup'));
 }
 function showMyProfile(){
   let t=currentTeacher();
@@ -2078,3 +2146,943 @@ function printInvigilationByGrade(grade, cls){
   }
   h+='</table>'; openPrint('Invigilation Timetable - '+grade, h);
 }
+// TEACHER TIMETABLE: ONE TABLE, SUBJECT + CLASS IN ONE CELL
+function teacherTimetableEntries(t){
+  return timetables.filter(function(e){
+    let teacherField=(e.teacher||'').toLowerCase();
+    let nameMatch=teacherField && (teacherField.indexOf(t.name.toLowerCase())!==-1 ||
+      t.name.toLowerCase().indexOf(teacherField)!==-1);
+    let subjectMatch=false;
+    for(let s of teacherSubjectEntries(t)){
+      let classes=(!s.classes||s.classes.indexOf('All Classes')!==-1)?getClassesForGrade(s.grade):s.classes;
+      let subjOk=(e.subject===s.subject || (e.subject||'').split(' / ').indexOf(s.subject)!==-1);
+      if(subjOk && e.grade===s.grade && classes.indexOf(e.className)!==-1){ subjectMatch=true; }
+    }
+    return nameMatch || subjectMatch;
+  });
+}
+function teacherOneTimetableHtml(t){
+  let days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+  let mine=teacherTimetableEntries(t);
+  let periods=[];
+  mine.forEach(function(e){ if(periods.indexOf(e.period)===-1){ periods.push(e.period); } });
+  periods.sort(function(a,b){
+    return parseInt((a.match(/\d+/)||[99])[0])-parseInt((b.match(/\d+/)||[99])[0]);
+  });
+  if(periods.length===0){ periods=["Period 1","Period 2","Period 3","Period 4","Period 5","Period 6"]; }
+
+  let h='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;background:white;text-align:center;font-size:13px;">';
+  h+='<tr style="background:#F57C00;color:white;"><th style="padding:8px;">Period</th>';
+  for(let d of days){ h+='<th style="padding:8px;">'+d+'</th>'; }
+  h+='</tr>';
+
+  periods.forEach(function(p){
+    h+='<tr><td style="padding:8px;font-weight:bold;background:#FFF3E0;">'+p+'</td>';
+    for(let d of days){
+      let found=mine.filter(function(e){ return e.day===d && e.period===p; });
+      if(found.length===0){
+        h+='<td style="padding:8px;color:#ccc;">-</td>';
+      } else {
+        h+='<td style="padding:8px;">'+found.map(function(e){
+          return '<b>'+e.subject+'</b><br><small>'+(e.className||'')+'</small>'
+            +(e.time?'<br><small>'+e.time+'</small>':'');
+        }).join('<hr style="border:none;border-top:1px solid #FFCDD2;">')
+        +(found.length>1?'<br><small style="color:#D32F2F;font-weight:bold;">⚠️ CLASH</small>':'')
+        +'</td>';
+      }
+    }
+    h+='</tr>';
+    if(p==="Period 2" || p==="Period 4"){
+      h+='<tr style="background:#FFECB3;"><td style="padding:10px;font-weight:bold;">'+(p==="Period 2"?"BREAK 1":"BREAK 2")+'</td><td colspan="5" style="padding:10px;font-weight:bold;">BREAK TIME</td></tr>';
+    }
+  });
+  h+='</table></div>';
+  return h;
+}
+function showTeacherTimetable(){
+  let t=currentTeacher();
+  if(!t){ return; }
+  document.getElementById('dashboard').style.display='none';
+  let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+  let mySubjects=teacherSubjectEntries(t).map(function(e){
+    return e.subject+' - '+e.grade+' - '+getTeacherClasses(e);
+  }).join('<br>');
+  let html=backBtn()+'<h2>My Timetable - '+t.name+'</h2>';
+  html+='<div style="background:#E3F2FD;padding:12px;border-radius:12px;"><b>My Subjects:</b><br>'+mySubjects+'</div><br>';
+  html+='<button onclick="printTeacherOneTimetable()" style="background:#000;color:white;border:none;padding:10px 20px;border-radius:20px;">Print My Timetable</button><br><br>';
+  html+='<h3 style="background:#F57C00;color:white;padding:10px;border-radius:8px;">📅 MY TIMETABLE - Monday to Friday - '+t.name+'</h3>';
+  html+=teacherOneTimetableHtml(t);
+  page.innerHTML=html;
+}
+function printTeacherOneTimetable(){
+  let t=currentTeacher();
+  if(!t){ return; }
+  openPrint('My Timetable - '+t.name,
+    '<h2>My Timetable - '+t.name+'</h2>'+teacherOneTimetableHtml(t));
+}
+// TEACHERS MARKSHEET: TASKS CONVERTED TO 100, COMBINED = TERM MARK
+let markTasks=JSON.parse(localStorage.getItem('dayimani_mark_tasks')||'{}');
+let taskMarks=JSON.parse(localStorage.getItem('dayimani_task_marks')||'{}');
+let markTerm='Term 1';
+let markCombo='';
+function saveMarkData(){
+  localStorage.setItem('dayimani_mark_tasks',JSON.stringify(markTasks));
+  localStorage.setItem('dayimani_task_marks',JSON.stringify(taskMarks));
+}
+function markSheetKey(term,subject,cls){ return term+'|'+subject+'|'+cls; }
+function learnerMarkKey(term,subject,cls,l){
+  return markSheetKey(term,subject,cls)+'|'+(l.id||(l.surname+' '+l.name));
+}
+function markLevel(m){
+  if(m===''||m===null||m===undefined||isNaN(m)){ return '-'; }
+  m=Number(m);
+  if(m>=80){ return 7; } if(m>=70){ return 6; } if(m>=60){ return 5; }
+  if(m>=50){ return 4; } if(m>=40){ return 3; } if(m>=30){ return 2; }
+  return 1;
+}
+function tasksFor(term,subject,cls){
+  return markTasks[markSheetKey(term,subject,cls)]||[];
+}
+// FINAL TERM MARK /100 - this is what transfers to the schedule
+function termMark(term,subject,cls,l){
+  let tasks=tasksFor(term,subject,cls);
+  let got=0, possible=0;
+  for(let t of tasks){
+    let raw=taskMarks[learnerMarkKey(term,subject,cls,l)+'|'+t.id];
+    if(raw!==undefined && raw!==''){ got+=Number(raw); possible+=Number(t.outOf); }
+  }
+  if(possible===0){ return ''; }
+  return Math.round(got/possible*100);
+}
+function markCombos(){
+  let t=(typeof currentTeacher==='function')?currentTeacher():null;
+  let combos=[], seen={};
+  function add(subject,grade,cls){
+    let key=subject+'|'+grade+'|'+cls;
+    if(!seen[key]){ seen[key]=true; combos.push({subject:subject,grade:grade,cls:cls,key:key}); }
+  }
+  if(t){
+    for(let e of teacherSubjectEntries(t)){
+      let classes=(!e.classes||e.classes.indexOf('All Classes')!==-1)?getClassesForGrade(e.grade):e.classes;
+      for(let c of classes){ add(e.subject,e.grade,c); }
+    }
+  } else {
+    for(let cls in CLASS_ALLOCATION){
+      let grade='Grade '+cls.replace(/[A-Z]/g,'');
+      MAJORS.forEach(function(s){ add(s,grade,cls); });
+      CLASS_ALLOCATION[cls].forEach(function(group){
+        group.forEach(function(s){ add(s,grade,cls); });
+      });
+    }
+    ['8A','8B','9A','9B'].forEach(function(cls){
+      let grade='Grade '+cls.replace(/[A-Z]/g,'');
+      SUBJECTS_BY_PHASE["GET Phase - Grade 8-9"].forEach(function(s){ add(s,grade,cls); });
+    });
+  }
+  return combos;
+}
+function markLearners(combo){
+  return learners.filter(function(l){
+    return (l.status||'Active')==='Active' && getLearnerClass(l)===combo.cls &&
+      getLearnerSubjects(l).indexOf(combo.subject)!==-1;
+  }).sort(function(a,b){ return (a.surname+' '+a.name).localeCompare(b.surname+' '+b.name); });
+}
+function currentCombo(){
+  return markCombos().filter(function(c){return c.key===markCombo;})[0];
+}
+function showMarksheet(){
+  let combos=markCombos();
+  if(!markCombo || !combos.some(function(c){return c.key===markCombo;})){
+    markCombo=combos.length?combos[0].key:'';
+  }
+  let combo=currentCombo();
+  document.getElementById('dashboard').style.display='none';
+  let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+
+  let html=backBtn()+'<h2>📝 Teachers Marksheet</h2>';
+  html+='<div style="background:#E8F5E9;padding:15px;border-radius:12px;">';
+  html+='<label><b>Term:</b></label><br><select onchange="markTerm=this.value;showMarksheet()" style="width:100%;padding:10px;">';
+  ['Term 1','Term 2','Term 3','Term 4'].forEach(function(term){
+    html+='<option '+(term===markTerm?'selected':'')+'>'+term+'</option>';
+  });
+  html+='</select><br><br>';
+  html+='<label><b>Subject + Class:</b></label><br><select onchange="markCombo=this.value;showMarksheet()" style="width:100%;padding:10px;">';
+  combos.forEach(function(c){
+    html+='<option value="'+c.key+'" '+(c.key===markCombo?'selected':'')+'>'+c.subject+' - '+c.cls+'</option>';
+  });
+  html+='</select></div><br>';
+
+  if(!combo){
+    html+='<p>No subjects allocated to you yet. Ask Admin to check your Teacher Profile.</p>';
+    page.innerHTML=html; return;
+  }
+
+  let tasks=tasksFor(markTerm,combo.subject,combo.cls);
+  let list=markLearners(combo);
+
+  html+='<div style="background:#FFF3E0;padding:15px;border-radius:12px;"><h3>Add Task / Test</h3>';
+  html+='<input id="taskName" placeholder="Task name e.g. Test 1" style="width:100%;padding:10px;margin:5px 0;">';
+  html+='<input id="taskOutOf" type="number" min="1" placeholder="Out of e.g. 50" style="width:100%;padding:10px;margin:5px 0;">';
+  html+='<button onclick="addMarkTask()" style="background:#F57C00;color:white;border:none;padding:12px 25px;border-radius:20px;">+ Add Task</button>';
+  html+='<p style="color:#555;font-size:13px;">Example: Test 1 out of 50. Learner gets 40, it converts to 80/100. Add a second task, both combine into one final mark out of 100% for the schedule.</p></div><br>';
+
+  html+='<h3 style="background:#2E7D32;color:white;padding:10px;border-radius:8px;">'+markTerm+' - '+combo.subject+' - '+combo.cls+' ('+list.length+' learners, '+tasks.length+' tasks)</h3>';
+  html+='<button onclick="printMarksheet()" style="background:#000;color:white;border:none;padding:10px 20px;border-radius:20px;">Print Marksheet</button><br><br>';
+
+  if(list.length===0){
+    html+='<p>No learners registered for '+combo.subject+' in '+combo.cls+' yet.</p>';
+  } else if(tasks.length===0){
+    html+='<p>No tasks yet. Add your first task above, e.g. Test 1 out of 50.</p>';
+  } else {
+    html+='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;background:white;text-align:center;font-size:14px;">';
+    html+='<tr style="background:#2E7D32;color:white;"><th style="padding:8px;">No.</th><th style="padding:8px;">Surname</th><th style="padding:8px;">Name</th>';
+    tasks.forEach(function(t){
+      html+='<th style="padding:8px;">'+t.name+'<br><small>Raw / '+t.outOf+'</small><br><button onclick="deleteMarkTask(\''+t.id+'\')" style="background:#D32F2F;color:white;border:none;border-radius:10px;padding:2px 10px;">Delete</button></th>';
+    });
+    html+='<th style="padding:8px;background:#1B5E20;">Final / 100<br><small>To Schedule</small></th><th style="padding:8px;">Level</th></tr>';
+
+    let total=0, captured=0;
+    list.forEach(function(l,i){
+      let final=termMark(markTerm,combo.subject,combo.cls,l);
+      if(final!==''){ total+=final; captured++; }
+      html+='<tr><td style="padding:8px;">'+(i+1)+'</td>'
+        +'<td style="padding:8px;text-align:left;"><b>'+l.surname+'</b></td>'
+        +'<td style="padding:8px;text-align:left;">'+l.name+'</td>';
+      tasks.forEach(function(t){
+        let key=learnerMarkKey(markTerm,combo.subject,combo.cls,l)+'|'+t.id;
+        let raw=(taskMarks[key]!==undefined)?taskMarks[key]:'';
+        let converted=(raw==='')?'-':Math.round(Number(raw)/Number(t.outOf)*100);
+        html+='<td style="padding:6px;"><input type="number" min="0" max="'+t.outOf+'" value="'+raw+'" data-key="'+key.replace(/"/g,'&quot;')+'" data-outof="'+t.outOf+'" onchange="saveTaskMark(this)" style="width:70px;padding:8px;text-align:center;font-size:16px;"></td>';
+      });
+      html+='<td style="padding:8px;font-weight:bold;font-size:17px;background:#E8F5E9;">'+(final===''?' - ':final)+'</td>'
+        +'<td style="padding:8px;font-weight:bold;">'+markLevel(final)+'</td></tr>';
+    });
+
+    let avg=captured?Math.round(total/captured*10)/10:'-';
+    html+='<tr style="background:#E8F5E9;font-weight:bold;"><td colspan="'+(3+tasks.length)+'" style="padding:8px;">Class Average - Final ('+captured+' / '+list.length+' learners)</td><td style="padding:8px;">'+avg+'</td><td style="padding:8px;">'+markLevel(avg)+'</td></tr>';
+    html+='</table></div>';
+    html+='<p style="color:#555;">Final = all tasks combined, converted to 100%. That Final is what goes to the schedule.</p>';
+  }
+  page.innerHTML=html;
+}
+function addMarkTask(){
+  let combo=currentCombo(); if(!combo){ return; }
+  let name=document.getElementById('taskName').value.trim();
+  let outOf=Number(document.getElementById('taskOutOf').value);
+  if(!name){ alert('Type task name e.g. Test 1'); return; }
+  if(!outOf||outOf<1){ alert('Type what the task is out of e.g. 50'); return; }
+  let key=markSheetKey(markTerm,combo.subject,combo.cls);
+  if(!markTasks[key]){ markTasks[key]=[]; }
+  markTasks[key].push({id:'t'+Date.now(),name:name,outOf:outOf});
+  saveMarkData();
+  showMarksheet();
+}
+function deleteMarkTask(id){
+  let combo=currentCombo(); if(!combo){ return; }
+  if(!confirm('Delete this task and all its marks?')){ return; }
+  let key=markSheetKey(markTerm,combo.subject,combo.cls);
+  markTasks[key]=(markTasks[key]||[]).filter(function(t){ return t.id!==id; });
+  for(let k in taskMarks){ if(k.slice(-id.length-1)==='|'+id){ delete taskMarks[k]; } }
+  saveMarkData();
+  showMarksheet();
+}
+function saveTaskMark(el){
+  let key=el.dataset.key;
+  let outOf=Number(el.dataset.outof);
+  let val=el.value.trim();
+  if(val===''){ delete taskMarks[key]; saveMarkData(); showMarksheet(); return; }
+  let n=Number(val);
+  if(isNaN(n)||n<0||n>outOf){ alert('Mark must be between 0 and '+outOf); showMarksheet(); return; }
+  taskMarks[key]=n;
+  saveMarkData();
+  showMarksheet();
+}
+function printMarksheet(){
+  let combo=currentCombo(); if(!combo){ return; }
+  let tasks=tasksFor(markTerm,combo.subject,combo.cls);
+  let list=markLearners(combo);
+  let h='<table><tr><th>No.</th><th>Surname</th><th>Name</th>';
+  tasks.forEach(function(t){ h+='<th>'+t.name+' / '+t.outOf+'</th>'; });
+  h+='<th>Final / 100</th><th>Level</th></tr>';
+  let total=0,captured=0;
+  list.forEach(function(l,i){
+    let final=termMark(markTerm,combo.subject,combo.cls,l);
+    if(final!==''){ total+=final; captured++; }
+    h+='<tr><td>'+(i+1)+'</td><td>'+l.surname+'</td><td>'+l.name+'</td>';
+    tasks.forEach(function(t){
+      let raw=taskMarks[learnerMarkKey(markTerm,combo.subject,combo.cls,l)+'|'+t.id];
+      h+='<td>'+(raw!==undefined?raw:'-')+'</td>';
+    });
+    h+='<td><b>'+(final===''?' - ':final)+'</b></td><td>'+markLevel(final)+'</td></tr>';
+  });
+  let avg=captured?Math.round(total/captured*10)/10:'-';
+  h+='<tr><td colspan="'+(3+tasks.length)+'"><b>Class Average - Final</b></td><td><b>'+avg+'</b></td><td><b>'+markLevel(avg)+'</b></td></tr></table>';
+  openPrint('Marksheet - '+markTerm+' - '+combo.subject+' - '+combo.cls,h);
+}
+let origShowSectionMark=showSection;
+showSection=function(name){
+  if(name==='marksheet'){ showMarksheet(); return; }
+  origShowSectionMark(name);
+};
+setInterval(function(){
+  let dash=document.getElementById('dashboard');
+  if(dash && !document.getElementById('marksheetCard')){
+    let card=document.createElement('div');
+    card.id='marksheetCard';
+    card.style.cssText='background:#2E7D32;color:white;padding:20px;border-radius:15px;text-align:center;cursor:pointer;font-weight:bold;';
+    card.innerHTML='📝<br>Teachers Marksheet';
+    card.onclick=function(){ showSection('marksheet'); };
+    dash.appendChild(card);
+  }
+},500);
+// SCHEDULE: PER GRADE, GENERATED FROM MARKSHEET FINAL MARKS
+let schedTerm='Term 1';
+let schedGrade='Grade 8';
+function scheduleSubjects(grade,list){
+  let order=[];
+  if(grade==='Grade 8'||grade==='Grade 9'){
+    order=SUBJECTS_BY_PHASE["GET Phase - Grade 8-9"].slice();
+  } else {
+    order=MAJORS.slice();
+    getClassesForGrade(grade).forEach(function(cls){
+      (CLASS_ALLOCATION[cls]||[]).forEach(function(group){
+        group.forEach(function(s){ if(order.indexOf(s)===-1){ order.push(s); } });
+      });
+    });
+  }
+  return order.filter(function(s){
+    return list.some(function(l){ return getLearnerSubjects(l).indexOf(s)!==-1; });
+  });
+}
+function shortSubject(s){
+  let map={"Xitsonga HL":"Xitsonga","English FAL":"English","Physical Sciences":"Phys Sci",
+    "Life Sciences":"Life Sci","Agricultural Sciences":"Agric","Accounting":"Acc",
+    "Geography":"Geog","History":"Hist","Tourism":"Tour","Natural Sciences":"Nat Sci",
+    "Technology":"Tech","Creative Arts":"C Arts","Economic Management Sciences":"EMS",
+    "HSS(History)":"HSS Hist","HSS(Geography)":"HSS Geog","Maths":"Maths","LO":"LO","CAT":"CAT"};
+  return map[s]||s;
+}
+function scheduleData(){
+  let list=learners.filter(function(l){
+    return (l.status||'Active')==='Active' && l.grade===schedGrade;
+  }).sort(function(a,b){ return (a.surname+' '+a.name).localeCompare(b.surname+' '+b.name); });
+  let subjects=scheduleSubjects(schedGrade,list);
+  let rows=list.map(function(l){
+    let marks={}, total=0, count=0, expected=0;
+    subjects.forEach(function(s){
+      if(getLearnerSubjects(l).indexOf(s)===-1){ marks[s]=null; return; }
+      expected++;
+      let m=termMark(schedTerm,s,getLearnerClass(l),l);
+      marks[s]=(m==='')?null:m;
+      if(m!==''){ total+=m; count++; }
+    });
+    return {learner:l,marks:marks,total:total,count:count,expected:expected,
+      average:count?Math.round(total/count*10)/10:null};
+  });
+  let ranked=rows.filter(function(r){ return r.average!==null; })
+    .slice().sort(function(a,b){ return b.average-a.average; });
+  ranked.forEach(function(r,i){
+    r.position=(i>0 && ranked[i-1].average===r.average)?ranked[i-1].position:i+1;
+  });
+  let subjectAvg={};
+  subjects.forEach(function(s){
+    let vals=rows.map(function(r){return r.marks[s];}).filter(function(m){return m!==null;});
+    subjectAvg[s]=vals.length?Math.round(vals.reduce(function(a,b){return a+b;},0)/vals.length*10)/10:null;
+  });
+  return {list:list,subjects:subjects,rows:rows,subjectAvg:subjectAvg};
+}
+function scheduleTableHtml(){
+  let d=scheduleData();
+  if(d.list.length===0){ return '<p>No learners in '+schedGrade+' yet.</p>'; }
+  let h='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;background:white;text-align:center;font-size:12px;">';
+  h+='<tr style="background:#4527A0;color:white;"><th style="padding:6px;">No.</th><th style="padding:6px;">Surname</th><th style="padding:6px;">Name</th>';
+  d.subjects.forEach(function(s){ h+='<th style="padding:6px;">'+shortSubject(s)+'</th>'; });
+  h+='<th style="padding:6px;">Total</th><th style="padding:6px;">Average %</th><th style="padding:6px;">Position</th></tr>';
+
+  d.rows.forEach(function(r,i){
+    let incomplete=r.count<r.expected;
+    h+='<tr><td style="padding:6px;">'+(i+1)+'</td>'
+      +'<td style="padding:6px;text-align:left;"><b>'+r.learner.surname+'</b></td>'
+      +'<td style="padding:6px;text-align:left;">'+r.learner.name+'</td>';
+    d.subjects.forEach(function(s){
+      let m=r.marks[s];
+      if(m===null){
+        let does=getLearnerSubjects(r.learner).indexOf(s)!==-1;
+        h+='<td style="padding:6px;color:#bbb;">'+(does?'-':'')+'</td>';
+      } else {
+        h+='<td style="padding:6px;'+(m<30?'background:#FFEBEE;color:#D32F2F;font-weight:bold;':'')+'">'+m+'<br><small>L'+markLevel(m)+'</small></td>';
+      }
+    });
+    h+='<td style="padding:6px;font-weight:bold;">'+(r.count?r.total:'-')+'</td>'
+      +'<td style="padding:6px;font-weight:bold;background:#EDE7F6;">'+(r.average===null?'-':r.average+(incomplete?' *':''))+'</td>'
+      +'<td style="padding:6px;font-weight:bold;">'+(r.position||'-')+'</td></tr>';
+  });
+
+  h+='<tr style="background:#EDE7F6;font-weight:bold;"><td colspan="3" style="padding:6px;">Grade Average</td>';
+  d.subjects.forEach(function(s){
+    let a=d.subjectAvg[s];
+    h+='<td style="padding:6px;">'+(a===null?'-':a)+'</td>';
+  });
+  let avgs=d.rows.map(function(r){return r.average;}).filter(function(a){return a!==null;});
+  let overall=avgs.length?Math.round(avgs.reduce(function(a,b){return a+b;},0)/avgs.length*10)/10:'-';
+  h+='<td style="padding:6px;">-</td><td style="padding:6px;">'+overall+'</td><td style="padding:6px;">-</td></tr>';
+  h+='</table></div>';
+  h+='<p style="color:#555;font-size:13px;">* Average not complete, some subject marks still missing. Blank cell = learner does not do that subject. - = mark not captured yet. Red = below 30.</p>';
+  return h;
+}
+function showSchedule(){
+  document.getElementById('dashboard').style.display='none';
+  let page=document.getElementById('page'); page.style.display='block'; window.scrollTo(0,0);
+  let html=backBtn()+'<h2>📊 Schedule</h2>';
+  html+='<div style="background:#EDE7F6;padding:15px;border-radius:12px;">';
+  html+='<label><b>Term:</b></label><br><select onchange="schedTerm=this.value;showSchedule()" style="width:100%;padding:10px;">';
+  ['Term 1','Term 2','Term 3','Term 4'].forEach(function(term){
+    html+='<option '+(term===schedTerm?'selected':'')+'>'+term+'</option>';
+  });
+  html+='</select><br><br>';
+  html+='<label><b>Grade:</b></label><br><select onchange="schedGrade=this.value;showSchedule()" style="width:100%;padding:10px;">';
+  ['Grade 8','Grade 9','Grade 10','Grade 11','Grade 12'].forEach(function(g){
+    html+='<option '+(g===schedGrade?'selected':'')+'>'+g+'</option>';
+  });
+  html+='</select></div><br>';
+  html+='<h3 style="background:#4527A0;color:white;padding:10px;border-radius:8px;">SCHEDULE - '+schedTerm+' - '+schedGrade+'</h3>';
+  html+='<button onclick="printSchedule()" style="background:#000;color:white;border:none;padding:10px 20px;border-radius:20px;">Print Schedule</button><br><br>';
+  html+=scheduleTableHtml();
+  page.innerHTML=html;
+}
+function printSchedule(){
+  let body=scheduleTableHtml().replace(/<p[^>]*>Percentage =[\s\S]*?<\/p>/,'');
+  openPrint('Schedule - '+schedTerm+' - '+schedGrade, body);
+}
+let origShowSectionSched=showSection;
+showSection=function(name){
+  if(name==='schedule'){ showSchedule(); return; }
+  origShowSectionSched(name);
+};
+setInterval(function(){
+  let dash=document.getElementById('dashboard');
+  if(dash && !document.getElementById('scheduleCard')){
+    let card=document.createElement('div');
+    card.id='scheduleCard';
+    card.style.cssText='background:#4527A0;color:white;padding:20px;border-radius:15px;text-align:center;cursor:pointer;font-weight:bold;';
+    card.innerHTML='📊<br>Schedule';
+    card.onclick=function(){ showSection('schedule'); };
+    dash.appendChild(card);
+  }
+},500);
+// SCHEDULE DOWNLOAD: EXCEL (CSV) FILE
+function downloadSchedule(){
+  let d=scheduleData();
+  if(d.list.length===0){ alert('No learners in '+schedGrade+' yet.'); return; }
+  function csvCell(v){
+    v=(v===null||v===undefined)?'':String(v);
+    return '"'+v.replace(/"/g,'""')+'"';
+  }
+  let lines=[];
+  lines.push(csvCell('SCHEDULE - '+schedTerm+' - '+schedGrade));
+  lines.push('');
+  let header=['No.','Surname','Name'];
+  d.subjects.forEach(function(s){ header.push(s); header.push(s+' Level'); });
+  header.push('Total','Average %','Position');
+  lines.push(header.map(csvCell).join(','));
+
+  d.rows.forEach(function(r,i){
+    let row=[i+1,r.learner.surname,r.learner.name];
+    d.subjects.forEach(function(s){
+      let m=r.marks[s];
+      row.push(m===null?'':m);
+      row.push(m===null?'':markLevel(m));
+    });
+    row.push(r.count?r.total:'', r.average===null?'':r.average, r.position||'');
+    lines.push(row.map(csvCell).join(','));
+  });
+
+  let avgRow=['','','Grade Average'];
+  d.subjects.forEach(function(s){
+    let a=d.subjectAvg[s];
+    avgRow.push(a===null?'':a,'');
+  });
+  let avgs=d.rows.map(function(r){return r.average;}).filter(function(a){return a!==null;});
+  let overall=avgs.length?Math.round(avgs.reduce(function(a,b){return a+b;},0)/avgs.length*10)/10:'';
+  avgRow.push('',overall,'');
+  lines.push(avgRow.map(csvCell).join(','));
+
+  let blob=new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8;'});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement('a');
+  a.href=url;
+  a.download='Schedule_'+schedTerm.replace(' ','')+'_'+schedGrade.replace(' ','')+'.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+// Download button next to Print Schedule
+setInterval(function(){
+  let btn=document.querySelector('button[onclick="printSchedule()"]');
+  if(btn && !document.getElementById('downloadScheduleBtn')){
+    let b=document.createElement('button');
+    b.id='downloadScheduleBtn';
+    b.textContent='⬇️ Download Schedule (Excel)';
+    b.style.cssText='background:#2E7D32;color:white;border:none;padding:10px 20px;border-radius:20px;margin-left:8px;';
+    b.onclick=downloadSchedule;
+    btn.parentNode.insertBefore(b,btn.nextSibling);
+  }
+},500);
+// SCHEDULE DOWNLOAD: REAL EXCEL TABLE, ALREADY FORMATTED
+function downloadSchedule(){
+  let d=scheduleData();
+  if(d.list.length===0){ alert('No learners in '+schedGrade+' yet.'); return; }
+  let cols=3+(d.subjects.length*2)+3;
+  let h='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>';
+  h+='<table border="1" style="border-collapse:collapse;font-family:Arial;font-size:12px;text-align:center;">';
+  h+='<tr><td colspan="'+cols+'" style="background:#4527A0;color:white;font-size:16px;font-weight:bold;padding:10px;">SCHEDULE - '+schedTerm+' - '+schedGrade+'</td></tr>';
+  h+='<tr style="background:#4527A0;color:white;font-weight:bold;">';
+  h+='<td>No.</td><td>Surname</td><td>Name</td>';
+  d.subjects.forEach(function(s){ h+='<td>'+s+'</td><td>Level</td>'; });
+  h+='<td>Total</td><td>Average %</td><td>Position</td></tr>';
+
+  d.rows.forEach(function(r,i){
+    h+='<tr><td>'+(i+1)+'</td><td style="text-align:left;"><b>'+r.learner.surname+'</b></td><td style="text-align:left;">'+r.learner.name+'</td>';
+    d.subjects.forEach(function(s){
+      let m=r.marks[s];
+      if(m===null){ h+='<td></td><td></td>'; }
+      else {
+        let style=(m<30)?' style="background:#FFEBEE;color:#D32F2F;font-weight:bold;"':'';
+        h+='<td'+style+'>'+m+'</td><td>'+markLevel(m)+'</td>';
+      }
+    });
+    h+='<td><b>'+(r.count?r.total:'')+'</b></td>'
+      +'<td style="background:#EDE7F6;"><b>'+(r.average===null?'':r.average)+'</b></td>'
+      +'<td><b>'+(r.position||'')+'</b></td></tr>';
+  });
+
+  h+='<tr style="background:#EDE7F6;font-weight:bold;"><td colspan="3">Grade Average</td>';
+  d.subjects.forEach(function(s){
+    let a=d.subjectAvg[s];
+    h+='<td>'+(a===null?'':a)+'</td><td></td>';
+  });
+  let avgs=d.rows.map(function(r){return r.average;}).filter(function(a){return a!==null;});
+  let overall=avgs.length?Math.round(avgs.reduce(function(a,b){return a+b;},0)/avgs.length*10)/10:'';
+  h+='<td></td><td>'+overall+'</td><td></td></tr>';
+  h+='</table></body></html>';
+
+  let blob=new Blob(['\uFEFF'+h],{type:'application/vnd.ms-excel;charset=utf-8;'});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement('a');
+  a.href=url;
+  a.download='Schedule_'+schedTerm.replace(' ','')+'_'+schedGrade.replace(' ','')+'.xls';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+// SCHEDULE FIX: ONE LEVEL AFTER TOTAL, HSS = ONE SUBJECT
+function scheduleSubjects(grade,list){
+  let order=[];
+  if(grade==='Grade 8'||grade==='Grade 9'){
+    order=["Maths","English FAL","Xitsonga HL","Natural Sciences","Technology",
+      "Creative Arts","Economic Management Sciences","HSS","LO"];
+  } else {
+    order=MAJORS.slice();
+    getClassesForGrade(grade).forEach(function(cls){
+      (CLASS_ALLOCATION[cls]||[]).forEach(function(group){
+        group.forEach(function(s){ if(order.indexOf(s)===-1){ order.push(s); } });
+      });
+    });
+  }
+  return order.filter(function(s){
+    if(s==='HSS'){
+      return list.some(function(l){
+        let subs=getLearnerSubjects(l);
+        return subs.indexOf('HSS(History)')!==-1 || subs.indexOf('HSS(Geography)')!==-1;
+      });
+    }
+    return list.some(function(l){ return getLearnerSubjects(l).indexOf(s)!==-1; });
+  });
+}
+function scheduleMark(l,s){
+  if(s==='HSS'){
+    let hist=termMark(schedTerm,'HSS(History)',getLearnerClass(l),l);
+    let geog=termMark(schedTerm,'HSS(Geography)',getLearnerClass(l),l);
+    let vals=[hist,geog].filter(function(m){ return m!==''; });
+    if(vals.length===0){ return null; }
+    return Math.round(vals.reduce(function(a,b){return a+b;},0)/vals.length);
+  }
+  let m=termMark(schedTerm,s,getLearnerClass(l),l);
+  return (m==='')?null:m;
+}
+function learnerDoesSubject(l,s){
+  let subs=getLearnerSubjects(l);
+  if(s==='HSS'){ return subs.indexOf('HSS(History)')!==-1 || subs.indexOf('HSS(Geography)')!==-1; }
+  return subs.indexOf(s)!==-1;
+}
+function scheduleData(){
+  let list=learners.filter(function(l){
+    return (l.status||'Active')==='Active' && l.grade===schedGrade;
+  }).sort(function(a,b){ return (a.surname+' '+a.name).localeCompare(b.surname+' '+b.name); });
+  let subjects=scheduleSubjects(schedGrade,list);
+  let rows=list.map(function(l){
+    let marks={}, total=0, count=0, expected=0;
+    subjects.forEach(function(s){
+      if(!learnerDoesSubject(l,s)){ marks[s]=null; return; }
+      expected++;
+      let m=scheduleMark(l,s);
+      marks[s]=m;
+      if(m!==null){ total+=m; count++; }
+    });
+    let gradeNum=parseInt(String(schedGrade).replace(/\D/g,''))||0;
+    let outOf=(gradeNum===8||gradeNum===9)?900:700;
+    let percentage=Math.round(total/outOf*1000)/10;
+    let below30=0, xit=null, eng=null;
+    subjects.forEach(function(s){
+      if(!learnerDoesSubject(l,s)){ return; }
+      let m=(marks[s]===null)?0:marks[s];
+      if(/xitsonga/i.test(s)){ xit=m; }
+      if(/english/i.test(s)){ eng=m; }
+      if(m<30){ below30++; }
+    });
+    let result=((xit===null||xit>=30)&&(eng===null||eng>=30)&&below30<=1)?'Pass':'Fail';
+    return {learner:l,marks:marks,total:total,count:count,expected:expected,
+      percentage:percentage,average:percentage,result:result};
+  });
+  rows.sort(function(a,b){
+    if(b.percentage!==a.percentage){ return b.percentage-a.percentage; }
+    return (a.learner.surname+' '+a.learner.name).localeCompare(b.learner.surname+' '+b.learner.name);
+  });
+  rows.forEach(function(r,i){
+    r.position=(i>0 && rows[i-1].percentage===r.percentage)?rows[i-1].position:i+1;
+  });
+  let passCount=rows.filter(function(r){ return r.result==='Pass'; }).length;
+  let passPct=rows.length?Math.round(passCount/rows.length*1000)/10:null;
+  let subjectAvg={};
+  subjects.forEach(function(s){
+    let vals=rows.map(function(r){return r.marks[s];}).filter(function(m){return m!==null;});
+    subjectAvg[s]=vals.length?Math.round(vals.reduce(function(a,b){return a+b;},0)/vals.length*10)/10:null;
+  });
+  return {list:list,subjects:subjects,rows:rows,subjectAvg:subjectAvg,passCount:passCount,passPct:passPct};
+}
+function scheduleTableHtml(){
+  let d=scheduleData();
+  if(d.list.length===0){ return '<p>No learners in '+schedGrade+' yet.</p>'; }
+  let h='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;background:white;text-align:center;font-size:12px;">';
+  h+='<tr style="background:#4527A0;color:white;"><th style="padding:6px;">No.</th><th style="padding:6px;">Surname</th><th style="padding:6px;">Name</th>';
+  d.subjects.forEach(function(s){ h+='<th style="padding:6px;">'+shortSubject(s)+'</th>'; });
+  h+='<th style="padding:6px;">Total</th><th style="padding:6px;">Percentage</th><th style="padding:6px;">Result</th><th style="padding:6px;">Position</th></tr>';
+  d.rows.forEach(function(r,i){
+    let incomplete=r.count<r.expected;
+    h+='<tr><td style="padding:6px;">'+(i+1)+'</td>'
+      +'<td style="padding:6px;text-align:left;"><b>'+r.learner.surname+'</b></td>'
+      +'<td style="padding:6px;text-align:left;">'+r.learner.name+'</td>';
+    d.subjects.forEach(function(s){
+      let m=r.marks[s];
+      if(m===null){
+        h+='<td style="padding:6px;color:#bbb;">'+(learnerDoesSubject(r.learner,s)?'-':'')+'</td>';
+      } else {
+        h+='<td style="padding:6px;'+(m<30?'background:#FFEBEE;color:#D32F2F;font-weight:bold;':'')+'">'+m+'</td>';
+      }
+    });
+    h+='<td style="padding:6px;font-weight:bold;">'+r.total+'</td>'
+      +'<td style="padding:6px;font-weight:bold;background:#EDE7F6;">'+r.percentage+'%'+(incomplete?' *':'')+'</td>'
+      +'<td style="padding:6px;font-weight:bold;color:'+(r.result==='Pass'?'green':'red')+';">'+r.result+'</td>'
+      +'<td style="padding:6px;font-weight:bold;">'+(r.position||'-')+'</td></tr>';
+  });
+  h+='<tr style="background:#EDE7F6;font-weight:bold;"><td colspan="3" style="padding:6px;">Grade Average</td>';
+  d.subjects.forEach(function(s){
+    let a=d.subjectAvg[s];
+    h+='<td style="padding:6px;">'+(a===null?'-':a)+'</td>';
+  });
+  h+='<td style="padding:6px;">-</td><td style="padding:6px;">'+(d.passPct===null?'-':d.passPct+'%')+'</td><td style="padding:6px;">-</td><td style="padding:6px;">-</td></tr>';
+  h+='</table></div>';
+  h+='<p style="color:#555;font-size:13px;">Percentage = Total / '+(schedGrade==='Grade 8'||schedGrade==='Grade 9'?900:700)+' x 100. Bottom % = % Pass ('+d.passCount+' of '+d.rows.length+' passed). Pass: Xitsonga 30+, English 30+, only one subject below 30. - = no mark, counts 0. Blank = subject not taken.</p>';
+  return h;
+}
+function downloadSchedule(){
+  let d=scheduleData();
+  if(d.list.length===0){ alert('No learners in '+schedGrade+' yet.'); return; }
+  let cols=3+d.subjects.length+4;
+  let h='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>';
+  h+='<table border="1" style="border-collapse:collapse;font-family:Arial;font-size:12px;text-align:center;">';
+  h+='<tr><td colspan="'+cols+'" style="background:#4527A0;color:white;font-size:16px;font-weight:bold;padding:10px;">SCHEDULE - '+schedTerm+' - '+schedGrade+'</td></tr>';
+  h+='<tr style="background:#4527A0;color:white;font-weight:bold;"><td>No.</td><td>Surname</td><td>Name</td>';
+  d.subjects.forEach(function(s){ h+='<td>'+s+'</td>'; });
+  h+='<td>Total</td><td>Percentage</td><td>Result</td><td>Position</td></tr>';
+  d.rows.forEach(function(r,i){
+    h+='<tr><td>'+(i+1)+'</td><td style="text-align:left;"><b>'+r.learner.surname+'</b></td><td style="text-align:left;">'+r.learner.name+'</td>';
+    d.subjects.forEach(function(s){
+      let m=r.marks[s];
+      if(m===null){ h+='<td>'+(learnerDoesSubject(r.learner,s)?'-':'')+'</td>'; }
+      else { h+='<td'+(m<30?' style="background:#FFEBEE;color:#D32F2F;font-weight:bold;"':'')+'>'+m+'</td>'; }
+    });
+    h+='<td><b>'+r.total+'</b></td>'
+      +'<td style="background:#EDE7F6;"><b>'+r.percentage+'%</b></td>'
+      +'<td><b>'+r.result+'</b></td>'
+      +'<td><b>'+(r.position||'')+'</b></td></tr>';
+  });
+  h+='<tr style="background:#EDE7F6;font-weight:bold;"><td colspan="3">Grade Average</td>';
+  d.subjects.forEach(function(s){
+    let a=d.subjectAvg[s];
+    h+='<td>'+(a===null?'':a)+'</td>';
+  });
+  h+='<td></td><td>'+(d.passPct===null?'':d.passPct+'%')+'</td><td></td><td></td></tr>';
+  h+='</table></body></html>';
+  let blob=new Blob(['\uFEFF'+h],{type:'application/vnd.ms-excel;charset=utf-8;'});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement('a');
+  a.href=url;
+  a.download='Schedule_'+schedTerm.replace(' ','')+'_'+schedGrade.replace(' ','')+'.xls';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function scheduleData(){
+  let list=learners.filter(function(l){
+    return (l.status||'Active')==='Active' && l.grade===schedGrade;
+  }).sort(function(a,b){ return (a.surname+' '+a.name).localeCompare(b.surname+' '+b.name); });
+  let subjects=scheduleSubjects(schedGrade,list);
+  let rows=list.map(function(l){
+    let marks={}, total=0, count=0, expected=0;
+    subjects.forEach(function(s){
+      if(!learnerDoesSubject(l,s)){ marks[s]=null; return; }
+      expected++;
+      let m=scheduleMark(l,s);
+      marks[s]=m;
+      if(m!==null){ total+=m; count++; }
+    });
+    let gradeNum=parseInt(String(schedGrade).replace(/\D/g,''))||0;
+    let outOf=(gradeNum===8||gradeNum===9)?900:700;
+    let percentage=count?Math.round(total/outOf*1000)/10:null;
+    let below30=0, xit=null, eng=null;
+    subjects.forEach(function(s){
+      if(!learnerDoesSubject(l,s)){ return; }
+      let m=(marks[s]===null)?0:marks[s];
+      if(/xitsonga/i.test(s)){ xit=m; }
+      if(/english/i.test(s)){ eng=m; }
+      if(m<30){ below30++; }
+    });
+    let result=!count?'-':(((xit===null||xit>=30)&&(eng===null||eng>=30)&&below30<=1)?'Pass':'Fail');
+    return {learner:l,marks:marks,total:total,count:count,expected:expected,
+      percentage:percentage,average:percentage,result:result};
+  });
+  rows.sort(function(a,b){
+    if(a.percentage===null && b.percentage===null){
+      return (a.learner.surname+' '+a.learner.name).localeCompare(b.learner.surname+' '+b.learner.name);
+    }
+    if(a.percentage===null){ return 1; }
+    if(b.percentage===null){ return -1; }
+    if(b.percentage!==a.percentage){ return b.percentage-a.percentage; }
+    return (a.learner.surname+' '+a.learner.name).localeCompare(b.learner.surname+' '+b.learner.name);
+  });
+  let ranked=rows.filter(function(r){ return r.percentage!==null; });
+  ranked.forEach(function(r,i){
+    r.position=(i>0 && ranked[i-1].percentage===r.percentage)?ranked[i-1].position:i+1;
+  });
+  rows.forEach(function(r){ if(r.percentage===null){ r.position='-'; } });
+  let withMarks=rows.filter(function(r){ return r.count>0; });
+  let passCount=withMarks.filter(function(r){ return r.result==='Pass'; }).length;
+  let passPct=withMarks.length?Math.round(passCount/withMarks.length*1000)/10:null;
+  let subjectAvg={};
+  subjects.forEach(function(s){
+    let vals=rows.map(function(r){return r.marks[s];}).filter(function(m){return m!==null;});
+    subjectAvg[s]=vals.length?Math.round(vals.reduce(function(a,b){return a+b;},0)/vals.length*10)/10:null;
+  });
+  return {list:list,subjects:subjects,rows:rows,subjectAvg:subjectAvg,passCount:passCount,passPct:passPct};
+}
+function scheduleTableHtml(){
+  let d=scheduleData();
+  if(d.list.length===0){ return '<p>No learners in '+schedGrade+' yet.</p>'; }
+  let h='<div style="overflow-x:auto;"><table border="1" style="width:100%;border-collapse:collapse;background:white;text-align:center;font-size:12px;">';
+  h+='<tr style="background:#4527A0;color:white;"><th style="padding:6px;">No.</th><th style="padding:6px;">Surname</th><th style="padding:6px;">Name</th>';
+  d.subjects.forEach(function(s){ h+='<th style="padding:6px;">'+shortSubject(s)+'</th>'; });
+  h+='<th style="padding:6px;">Total</th><th style="padding:6px;">Percentage</th><th style="padding:6px;">Result</th><th style="padding:6px;">Position</th></tr>';
+  d.rows.forEach(function(r,i){
+    let incomplete=r.count<r.expected;
+    h+='<tr><td style="padding:6px;">'+(i+1)+'</td>'
+      +'<td style="padding:6px;text-align:left;"><b>'+r.learner.surname+'</b></td>'
+      +'<td style="padding:6px;text-align:left;">'+r.learner.name+'</td>';
+    d.subjects.forEach(function(s){
+      let m=r.marks[s];
+      if(m===null){
+        h+='<td style="padding:6px;color:#bbb;">'+(learnerDoesSubject(r.learner,s)?'-':'')+'</td>';
+      } else {
+        h+='<td style="padding:6px;'+(m<30?'background:#FFEBEE;color:#D32F2F;font-weight:bold;':'')+'">'+m+'</td>';
+      }
+    });
+    h+='<td style="padding:6px;font-weight:bold;">'+(r.count?r.total:'-')+'</td>'
+      +'<td style="padding:6px;font-weight:bold;background:#EDE7F6;">'+(r.percentage===null?'-':r.percentage+'%'+(incomplete?' *':''))+'</td>'
+      +'<td style="padding:6px;font-weight:bold;color:'+(r.result==='Pass'?'green':r.result==='Fail'?'red':'#333')+';">'+r.result+'</td>'
+      +'<td style="padding:6px;font-weight:bold;">'+(r.position||'-')+'</td></tr>';
+  });
+  h+='<tr style="background:#EDE7F6;font-weight:bold;"><td colspan="3" style="padding:6px;">Grade Average</td>';
+  d.subjects.forEach(function(s){
+    let a=d.subjectAvg[s];
+    h+='<td style="padding:6px;">'+(a===null?'-':a)+'</td>';
+  });
+  h+='<td style="padding:6px;">-</td><td style="padding:6px;">'+(d.passPct===null?'-':d.passPct+'%')+'</td><td style="padding:6px;">-</td><td style="padding:6px;">-</td></tr>';
+  h+='</table></div>';
+  h+='<p style="color:#555;font-size:13px;">Percentage = Total / '+(schedGrade==='Grade 8'||schedGrade==='Grade 9'?900:700)+' x 100. Bottom % = % Pass ('+d.passCount+' of '+d.rows.filter(function(r){return r.count>0;}).length+' passed). Pass: Xitsonga 30+, English 30+, only one subject below 30. - = no mark, counts 0. Blank = subject not taken.</p>';
+  return h;
+}
+function downloadSchedule(){
+  let d=scheduleData();
+  if(d.list.length===0){ alert('No learners in '+schedGrade+' yet.'); return; }
+  let cols=3+d.subjects.length+4;
+  let h='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>';
+  h+='<table border="1" style="border-collapse:collapse;font-family:Arial;font-size:12px;text-align:center;">';
+  h+='<tr><td colspan="'+cols+'" style="background:#4527A0;color:white;font-size:16px;font-weight:bold;padding:10px;">SCHEDULE - '+schedTerm+' - '+schedGrade+'</td></tr>';
+  h+='<tr style="background:#4527A0;color:white;font-weight:bold;"><td>No.</td><td>Surname</td><td>Name</td>';
+  d.subjects.forEach(function(s){ h+='<td>'+s+'</td>'; });
+  h+='<td>Total</td><td>Percentage</td><td>Result</td><td>Position</td></tr>';
+  d.rows.forEach(function(r,i){
+    h+='<tr><td>'+(i+1)+'</td><td style="text-align:left;"><b>'+r.learner.surname+'</b></td><td style="text-align:left;">'+r.learner.name+'</td>';
+    d.subjects.forEach(function(s){
+      let m=r.marks[s];
+      if(m===null){ h+='<td>'+(learnerDoesSubject(r.learner,s)?'-':'')+'</td>'; }
+      else { h+='<td'+(m<30?' style="background:#FFEBEE;color:#D32F2F;font-weight:bold;"':'')+'>'+m+'</td>'; }
+    });
+    h+='<td><b>'+(r.count?r.total:'-')+'</b></td>'
+      +'<td style="background:#EDE7F6;"><b>'+(r.percentage===null?'-':r.percentage+'%')+'</b></td>'
+      +'<td><b>'+r.result+'</b></td>'
+      +'<td><b>'+(r.position||'-')+'</b></td></tr>';
+  });
+  h+='<tr style="background:#EDE7F6;font-weight:bold;"><td colspan="3">Grade Average</td>';
+  d.subjects.forEach(function(s){
+    let a=d.subjectAvg[s];
+    h+='<td>'+(a===null?'-':a)+'</td>';
+  });
+  h+='<td>-</td><td>'+(d.passPct===null?'-':d.passPct+'%')+'</td><td>-</td><td>-</td></tr>';
+  h+='</table></body></html>';
+  let blob=new Blob(['\uFEFF'+h],{type:'application/vnd.ms-excel;charset=utf-8;'});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement('a');
+  a.href=url;
+  a.download='Schedule_'+schedTerm.replace(' ','')+'_'+schedGrade.replace(' ','')+'.xls';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+// DASHBOARD CARDS: MARKsheet AND SCHEDULE SAME AS OTHERS
+setInterval(function(){
+  let cards=[
+    {id:'marksheetCard',icon:'📝',title:'Teachers<br>Marksheet',
+     sub:'Capture Tasks<br>Marks Converted to 100',btn:'#2E7D32',section:'marksheet'},
+    {id:'scheduleCard',icon:'📊',title:'Schedule',
+     sub:'Term Schedule<br>Per Grade',btn:'#4527A0',section:'schedule'}
+  ];
+  cards.forEach(function(c){
+    let card=document.getElementById(c.id);
+    if(card && !card.dataset.styledSameSize){
+      card.dataset.styledSameSize='1';
+      card.style.cssText='background:white;color:#333;padding:25px 15px;border-radius:15px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.08);';
+      card.innerHTML='<div style="font-size:42px;line-height:1.1;">'+c.icon+'</div>'
+        +'<div style="font-family:Georgia,serif;font-size:19px;font-weight:bold;color:#2F3E5C;margin:10px 0;line-height:1.25;">'+c.title+'</div>'
+        +'<div style="font-family:Georgia,serif;color:#6B7686;font-size:13px;line-height:1.5;margin-bottom:15px;">'+c.sub+'</div>'
+        +'<button style="background:'+c.btn+';color:white;border:none;padding:8px 30px;border-radius:25px;font-size:14px;cursor:pointer;">Open</button>';
+      card.onclick=function(){ showSection(c.section); };
+    }
+  });
+},500);
+// MARKSHEET BY GRADE BY DEFAULT: NO CLASSES
+function msGradeOfClass(cls){
+  let m=String(cls||'').match(/^(\d+)[A-Z]$/);
+  return m?('Grade '+m[1]):cls;
+}
+// Move old class tasks and marks to the grade, once
+(function msMigrateToGrade(){
+  if(localStorage.getItem('dayimani_marks_by_grade')){ return; }
+  let idMap={};
+  Object.keys(markTasks).forEach(function(key){
+    let p=key.split('|');
+    if(p.length!==3 || !/^\d+[A-Z]$/.test(p[2])){ return; }
+    let gradeKey=p[0]+'|'+p[1]+'|'+msGradeOfClass(p[2]);
+    if(!markTasks[gradeKey]){ markTasks[gradeKey]=[]; }
+    markTasks[key].forEach(function(t){
+      let existing=markTasks[gradeKey].filter(function(x){
+        return x.name===t.name && Number(x.outOf)===Number(t.outOf);
+      })[0];
+      if(existing){ idMap[t.id]=existing.id; }
+      else { markTasks[gradeKey].push(t); idMap[t.id]=t.id; }
+    });
+  });
+  Object.keys(taskMarks).forEach(function(key){
+    let p=key.split('|');
+    if(p.length<5 || !/^\d+[A-Z]$/.test(p[2])){ return; }
+    let taskId=p[p.length-1];
+    p[2]=msGradeOfClass(p[2]);
+    if(idMap[taskId]){ p[p.length-1]=idMap[taskId]; }
+    taskMarks[p.join('|')]=taskMarks[key];
+  });
+  saveMarkData();
+  localStorage.setItem('dayimani_marks_by_grade','1');
+})();
+// Dropdown: subject + grade, but remember teacher's classes
+let origMarkCombos=markCombos;
+markCombos=function(){
+  let combos=[], seen={};
+  origMarkCombos().forEach(function(c){
+    let key=c.subject+'|'+c.grade+'|'+c.grade;
+    if(!seen[key]){
+      seen[key]=true;
+      combos.push({subject:c.subject,grade:c.grade,cls:c.grade,key:key,classes:[]});
+    }
+    let combo=combos.filter(function(x){ return x.key===key; })[0];
+    if(combo.classes.indexOf(c.cls)===-1){ combo.classes.push(c.cls); }
+  });
+  return combos;
+};
+// Learners: only those doing the subject, in the classes this teacher teaches
+markLearners=function(combo){
+  return learners.filter(function(l){
+    let cls=getLearnerClass(l)||'';
+    let grade=l.grade||msGradeOfClass(cls);
+    let myClass=!combo.classes || !combo.classes.length ||
+                combo.classes.indexOf(cls)!==-1;
+    return (l.status||'Active')==='Active' && grade===combo.grade && myClass &&
+      getLearnerSubjects(l).indexOf(combo.subject)!==-1;
+  }).sort(function(a,b){
+    return (a.surname+' '+a.name).localeCompare(b.surname+' '+b.name);
+  });
+};
+// Schedule must still find the final mark under the grade
+let origTermMark=termMark;
+termMark=function(term,subject,cls,l){
+  let grade=msGradeOfClass(cls);
+  if(grade!==cls && tasksFor(term,subject,grade).length){
+    return origTermMark(term,subject,grade,l);
+  }
+  return origTermMark(term,subject,cls,l);
+};
+// GRADIENT BACKGROUND + WIDE LOGIN
+(function(){
+  let style=document.createElement('style');
+  style.textContent=
+    'html,body{background:linear-gradient(135deg,#1a237e,#4527A0,#7B1FA2) !important;min-height:100vh;background-attachment:fixed;}'+
+    'input{box-sizing:border-box !important;}';
+  document.head.appendChild(style);
+
+  setInterval(function(){
+    let user=document.querySelector('input[placeholder="Username"]');
+    if(!user){ return; }
+    // Inputs must fit inside the card
+    document.querySelectorAll('input[placeholder="Username"],input[placeholder="Password"]').forEach(function(inp){
+      inp.style.width='100%';
+      inp.style.boxSizing='border-box';
+    });
+    // Walk up to the login card and make it wide
+    let card=user;
+    for(let i=0;i<4 && card.parentElement;i++){
+      card=card.parentElement;
+      if(card.querySelector('button') && card.textContent.indexOf('Welcome to Dayimani')!==-1){
+        break;
+      }
+    }
+    card.style.width='min(760px,92vw)';
+    card.style.maxWidth='760px';
+    card.style.margin='40px auto';
+    card.style.boxSizing='border-box';
+    // Parents must not cover the gradient with white
+    let p=card.parentElement;
+    while(p && p!==document.body){
+      p.style.background='transparent';
+      p=p.parentElement;
+    }
+  },500);
+})();
